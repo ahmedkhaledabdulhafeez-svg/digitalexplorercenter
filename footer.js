@@ -2,10 +2,10 @@
   function initUnifiedFooter() {
     if (document.getElementById("u-unified-footer-wrap")) return;
 
-var decodedPath = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, "");
-var segments = decodedPath ? decodedPath.split("/") : [];
-var depth = Math.max(0, segments.length - 1);
-var base = depth > 0 ? "../".repeat(depth) : "./";
+    var decodedPath = decodeURIComponent(window.location.pathname).replace(/^\/+|\/+$/g, "");
+    var segments = decodedPath ? decodedPath.split("/") : [];
+    var depth = Math.max(0, segments.length - 1);
+    var base = depth > 0 ? "../".repeat(depth) : "./";
 
     // 1. حقن التنسيقات + حماية الصور
     var style = document.createElement("style");
@@ -19,8 +19,8 @@ var base = depth > 0 ? "../".repeat(depth) : "./";
       ".u-footer img,#uTeamModal img{-webkit-user-select:none!important;user-select:none!important;-webkit-user-drag:none!important;-webkit-touch-callout:none!important;pointer-events:none!important}",
       ".u-f-center{display:flex;flex-direction:column;align-items:center;text-align:center;order:0}",
       "@media(min-width:861px){.u-f-right{order:-1}}",
-      ".u-f-logo{position:relative;width:96px;height:96px;display:grid;place-items:center;margin-bottom:10px}",
-      ".u-f-logo::before{content:'';position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,76,.48) 0%,rgba(200,130,90,.2) 50%,transparent 75%);filter:blur(10px);z-index:0}",
+      ".u-f-logo{position:relative;width:128px;height:128px;display:grid;place-items:center;margin-bottom:12px}",
+      ".u-f-logo::before{content:'';position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,76,.48) 0%,rgba(200,130,90,.2) 50%,transparent 75%);filter:blur(12px);z-index:0}",
       ".u-f-logo img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(240,180,76,.35))}",
       ".u-f-center b{font-family:'Reem Kufi',sans-serif;font-size:1.35rem;color:#f3dcb8;line-height:1.4}",
       ".u-f-center small{color:#c9ae94;font-size:.84rem;margin:2px 0 16px;display:block}",
