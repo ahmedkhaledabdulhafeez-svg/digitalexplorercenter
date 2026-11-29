@@ -118,7 +118,6 @@ h1.big{font-family:'Reem Kufi',sans-serif;font-weight:700;font-size:clamp(2.3rem
   .lead{margin-inline:auto}
   .cta{justify-content:center}
   .hero::after{background:linear-gradient(0deg,var(--bg) 0%,rgba(46,26,16,.88) 50%,rgba(46,26,16,.5) 100%)}
-  /* تخفيف الأحمال البصرية الثقيلة على الموبايل مع الإبقاء على الإضاءة والشكل */
   .blob{filter:blur(20px)}
   .b1,.b2,.b3{width:220px;height:220px}
   .r2,.orbit.o3,.shp.s3,.fi.f4{display:none}
@@ -166,14 +165,12 @@ section.blk{padding:70px 0 10px}
 .sub h3{font-family:'Reem Kufi',sans-serif;font-size:1.65rem;color:var(--c);display:flex;align-items:center;gap:14px}
 .sub h3::before,.sub h3::after{content:"";width:42px;height:4px;border-radius:99px;background:var(--c)}
 
-/* شبكة الإشراف: بطاقتين كبار في المنتصف */
 .sup-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:34px;max-width:860px;margin:auto}
 .sup-grid .person{width:350px;max-width:100%;padding:36px 26px 30px;box-shadow:0 22px 50px rgba(0,0,0,.45)}
 .sup-grid .av{width:154px;height:154px;margin-bottom:20px;border-width:4px}
 .sup-grid .person b{font-size:1.25rem;margin-bottom:6px}
 .sup-grid .person .role-badge{font-size:.9rem;padding:4px 16px}
 
-/* شبكة الإعداد: 6 بطاقات متناسقة (3 فوق و 3 تحت) */
 .prep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:960px;margin:auto}
 
 @media(max-width:860px){
@@ -219,9 +216,14 @@ label{display:block;font-weight:700;font-size:.85rem;color:var(--sand);margin-bo
 input{width:100%;padding:12px 16px;border-radius:18px;font-size:.94rem;font-family:inherit;color:var(--text);background:rgba(0,0,0,.25);border:1.5px solid var(--line);outline:none;transition:.3s}
 input::placeholder{color:rgba(201,174,148,.55)}
 input:focus{border-color:var(--gold);box-shadow:0 0 0 4px rgba(240,180,76,.15);background:rgba(0,0,0,.35)}
+.forgot-wrap{display:flex;justify-content:flex-end;margin-top:6px}
+.forgot-btn{background:none;border:0;color:var(--gold);font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;padding:2px 4px;transition:.2s}
+.forgot-btn:hover{color:var(--sand);text-decoration:underline;text-underline-offset:3px}
+.forgot-btn:disabled{opacity:.6;cursor:not-allowed}
 .submit{width:100%;justify-content:center;padding:13px;font-size:1rem;margin-top:2px;border-radius:18px}
 .submit:disabled,.btn-social:disabled{opacity:.65;cursor:not-allowed;transform:none}
-.auth-err{color:#ff8a80;font-size:.84rem;font-weight:700;text-align:center;min-height:18px;margin-top:-2px}
+.auth-err{color:#ff8a80;font-size:.84rem;font-weight:700;text-align:center;min-height:18px;margin-top:-2px;line-height:1.5}
+.auth-err.ok{color:#6fc2a8}
 .divider{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.82rem;margin:0}
 .divider::before,.divider::after{content:"";flex:1;height:1px;background:var(--line)}
 .social-btns{display:flex;flex-direction:column;gap:9px}
@@ -449,6 +451,9 @@ img {
       <div>
         <label for="passwordInput">كلمة المرور</label>
         <input type="password" id="passwordInput" name="password" autocomplete="current-password" required placeholder="••••••••" minlength="6">
+        <div class="forgot-wrap" id="forgotWrap">
+          <button type="button" class="forgot-btn" id="forgotBtn">نسيت كلمة المرور؟</button>
+        </div>
       </div>
       <div id="authError" class="auth-err"></div>
       <button type="submit" class="btn submit" id="sb">تسجيل الدخول</button>
@@ -485,10 +490,12 @@ function openModal(t){
   document.getElementById('ms').textContent=s?'انضم الآن إلى مركز المستكشف الرقمي':'سجّل الدخول لاستكمال رحلتك التعليمية الممتعة';
   document.getElementById('nameG').style.display=s?'block':'none';
   document.getElementById('nm').required=s;
+  document.getElementById('forgotWrap').style.display=s?'none':'flex';
   document.getElementById('passwordInput').setAttribute('autocomplete',s?'new-password':'current-password');
   document.getElementById('sb').textContent=s?'إنشاء الحساب والدخول':'تسجيل الدخول';
   document.getElementById('tL').classList.toggle('on',!s);document.getElementById('tS').classList.toggle('on',s);
-  var errEl=document.getElementById('authError');if(errEl)errEl.textContent='';
+  var errEl=document.getElementById('authError');
+  if(errEl){errEl.textContent='';errEl.classList.remove('ok');}
   ov.classList.add('on');document.body.style.overflow='hidden';
   setTimeout(function(){document.getElementById(s?'nm':'usernameInput').focus()},60);
 }
@@ -556,16 +563,26 @@ document.addEventListener('dragstart', function(e) {
     createUserWithEmailAndPassword,
     updateProfile,
     GoogleAuthProvider,
-    signInWithPopup
+    signInWithPopup,
+    sendPasswordResetEmail
   } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+
+  auth.languageCode = "ar";
 
   const HOME_PAGE = "./الصفحة-الرئيسية.html";
   const form = document.getElementById("authForm");
   const errEl = document.getElementById("authError");
   const submitBtn = document.getElementById("sb");
   const googleBtn = document.getElementById("googleBtn");
+  const forgotBtn = document.getElementById("forgotBtn");
+  const emailInput = document.getElementById("usernameInput");
 
   const googleProvider = new GoogleAuthProvider();
+
+  function showStatus(msg, isSuccess = false) {
+    errEl.textContent = msg;
+    errEl.classList.toggle("ok", isSuccess);
+  }
 
   function saveUserData(user, fallbackName) {
     const resolvedName = (user && user.displayName) || fallbackName || (user && user.email ? user.email.split("@")[0] : "");
@@ -609,30 +626,55 @@ document.addEventListener('dragstart', function(e) {
   }
 
   async function handlePopupSignIn(provider, buttonEl, providerLabel) {
-    errEl.textContent = "";
+    showStatus("");
     googleBtn.disabled = true;
     try {
       const result = await signInWithPopup(auth, provider);
       saveUserData(result.user, result.user.email ? result.user.email.split("@")[0] : "");
       window.location.replace(HOME_PAGE);
     } catch (error) {
-      errEl.textContent = getArabicError(error.code, providerLabel);
+      showStatus(getArabicError(error.code, providerLabel));
       googleBtn.disabled = false;
       if (buttonEl) buttonEl.blur();
     }
   }
 
+  /* ===== إرسال رابط إعادة تعيين كلمة المرور ===== */
+  forgotBtn.addEventListener("click", async () => {
+    const email = emailInput.value.trim();
+    if (!email) {
+      showStatus("اكتب بريدك الإلكتروني أولاً في الخانة بالأعلى ثم اضغط على نسيت كلمة المرور.");
+      emailInput.focus();
+      return;
+    }
+
+    showStatus("");
+    forgotBtn.disabled = true;
+    const oldText = forgotBtn.textContent;
+    forgotBtn.textContent = "جاري الإرسال...";
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+      showStatus("تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني. راجع صندوق الوارد أو الرسائل غير المرغوب فيها (Spam).", true);
+    } catch (error) {
+      showStatus(getArabicError(error.code));
+    } finally {
+      forgotBtn.disabled = false;
+      forgotBtn.textContent = oldText;
+    }
+  });
+
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    errEl.textContent = "";
+    showStatus("");
 
-    const email = document.getElementById("usernameInput").value.trim();
+    const email = emailInput.value.trim();
     const password = document.getElementById("passwordInput").value;
     const isSignup = window.currentAuthMode === "signup";
     const fullName = document.getElementById("nm").value.trim();
 
     if (isSignup && !fullName) {
-      errEl.textContent = "من فضلك اكتب اسمك بالكامل.";
+      showStatus("من فضلك اكتب اسمك بالكامل.");
       return;
     }
 
@@ -651,7 +693,7 @@ document.addEventListener('dragstart', function(e) {
       }
       window.location.replace(HOME_PAGE);
     } catch (error) {
-      errEl.textContent = getArabicError(error.code);
+      showStatus(getArabicError(error.code));
       submitBtn.disabled = false;
       submitBtn.textContent = originalText;
     }
