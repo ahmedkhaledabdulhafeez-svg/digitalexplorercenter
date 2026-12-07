@@ -2,6 +2,11 @@
   if (window.__explorerAccountUIInitialized) return;
   window.__explorerAccountUIInitialized = true;
 
+  const ACCOUNT_DEFAULT_TOTAL =
+    typeof window.EXPLORER_TOTAL_ACTIVITIES === "number" && window.EXPLORER_TOTAL_ACTIVITIES > 0
+      ? window.EXPLORER_TOTAL_ACTIVITIES
+      : 22;
+
   function resolveRootPrefix() {
     const pathname = decodeURIComponent(window.location.pathname || "/");
     const cleanPath = pathname.replace(/^\/+|\/+$/g, "");
@@ -18,7 +23,7 @@
   let latestProgressData = {
     completedIds: [],
     completedDetails: {},
-    totalActivities: 12,
+    totalActivities: ACCOUNT_DEFAULT_TOTAL,
     percentage: 0
   };
   let activeSectionFilter = "الكل";
@@ -107,6 +112,8 @@
         max-height: calc(100vh - 90px);
         overflow-y: auto;
         overflow-x: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
         -webkit-overflow-scrolling: touch;
         overscroll-behavior: contain;
         touch-action: pan-y;
@@ -120,6 +127,9 @@
         font-family: 'Cairo', sans-serif;
         direction: rtl;
         color: var(--text, #f6e8d4);
+      }
+      .account-menu::-webkit-scrollbar {
+        display: none;
       }
       .account-menu.open {
         display: block;
@@ -247,9 +257,14 @@
         justify-content: center;
         padding: 18px;
         overflow-y: auto;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
         font-family: 'Cairo', sans-serif;
         direction: rtl;
         color: var(--text, #f6e8d4);
+      }
+      .progress-modal-ov::-webkit-scrollbar {
+        display: none;
       }
       .progress-modal-ov.open {
         display: flex;
@@ -260,12 +275,19 @@
         width: min(860px, 100%);
         max-height: 86vh;
         overflow-y: auto;
+        overflow-x: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        -webkit-overflow-scrolling: touch;
         background: linear-gradient(160deg, #42251a, #2c180f);
         border: 1.5px solid var(--gold, #f0b44c);
         border-radius: 24px;
         padding: 24px 22px;
         box-shadow: 0 28px 80px rgba(0, 0, 0, .75);
         margin: auto;
+      }
+      .progress-modal-box::-webkit-scrollbar {
+        display: none;
       }
       .progress-modal-head {
         display: flex;
@@ -657,6 +679,12 @@
     applyAvatar(savedPhoto, savedName);
   };
 
+  function getResolvedTotal() {
+    const raw = Number(latestProgressData?.totalActivities);
+    if (!Number.isFinite(raw) || raw < ACCOUNT_DEFAULT_TOTAL) return ACCOUNT_DEFAULT_TOTAL;
+    return raw;
+  }
+
   function renderProgressModalContent() {
     const summaryGrid = document.getElementById("progressSummaryGrid");
     const recordsList = document.getElementById("progressRecordsList");
@@ -665,12 +693,9 @@
     const completedIds = Array.isArray(latestProgressData?.completedIds)
       ? latestProgressData.completedIds
       : [];
-    const total = Math.max(1, Number(latestProgressData?.totalActivities) || 12);
+    const total = Math.max(1, getResolvedTotal());
     const done = Math.min(total, completedIds.length);
-    const pct =
-      typeof latestProgressData?.percentage === "number"
-        ? latestProgressData.percentage
-        : Math.round((done / total) * 100);
+    const pct = Math.round((done / total) * 100);
     const details = latestProgressData?.completedDetails || {};
 
     const allEntries = completedIds.map((id) => details[id] || { id: id, title: id, section: "عام" });
@@ -777,12 +802,9 @@
     const completedIds = Array.isArray(latestProgressData.completedIds)
       ? latestProgressData.completedIds
       : [];
-    const total = Math.max(1, Number(latestProgressData.totalActivities) || 12);
+    const total = Math.max(1, getResolvedTotal());
     const done = Math.min(total, completedIds.length);
-    const pct =
-      typeof latestProgressData.percentage === "number"
-        ? Math.max(0, Math.min(100, latestProgressData.percentage))
-        : Math.round((done / total) * 100);
+    const pct = Math.max(0, Math.min(100, Math.round((done / total) * 100)));
 
     pctEl.textContent = pct + "%";
     fillEl.style.width = pct + "%";
@@ -1005,7 +1027,7 @@
             <div class="account-progress-fill" id="accountProgressFill"></div>
           </div>
           <div class="account-progress-meta">
-            <span id="accountProgressCount">0 / 0 نشاط مكتمل</span>
+            <span id="accountProgressCount">0 / ${ACCOUNT_DEFAULT_TOTAL} نشاط مكتمل</span>
             <span id="accountProgressBadge">بداية الرحلة</span>
           </div>
           <button type="button" class="account-details-btn" id="openProgressDetailsBtn">📋 التفاصيل</button>
@@ -1296,7 +1318,8 @@
       const statusEl = document.getElementById("profileStatus");
       if (statusEl) statusEl.textContent = "⚠️ تعذر ربط Firebase بالصفحة";
     });
-    // تحميل سلوك الهيدر المشترك (بيتجاهل الصفحة الرئيسية تلقائياً)
+
+  // تحميل سلوك الهيدر المشترك (بيتجاهل الصفحة الرئيسية تلقائياً)
   const navScript = document.createElement("script");
   navScript.src = `${rootPrefix}nav-behavior.js`;
   document.head.appendChild(navScript);
