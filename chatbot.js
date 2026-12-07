@@ -372,7 +372,7 @@
       return d;
     }
 
-    async function callProxy(payload, timeoutMs = 45000) {
+    async function callProxy(payload, timeoutMs = 60000) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -425,7 +425,7 @@
           systemPrompt: systemInstruction,
           history: chatHistory.slice(-7, -1),
           message: userText
-        }, 25000);
+        }, 60000);
 
         if (!data || !data.ok || !data.reply) {
           throw new Error((data && data.error) || 'تعذر الحصول على إجابة');
@@ -438,8 +438,12 @@
         typingEl.innerHTML = formatMarkdown(replyText);
         showToast(replyText, 6500);
       } catch (err) {
+        console.error('Explorer Chatbot Error:', err);
         chatHistory.pop();
-        const errMsg = '⚠️ الخادم مزدحم حالياً، حاول مرة أخرى بعد قليل أو اختر من الأسئلة السريعة.';
+        const isTimeout = err && err.name === 'AbortError';
+        const errMsg = isTimeout
+          ? '⏳ الإجابة أخذت وقتاً أطول من المعتاد، جرّب سؤالاً أكثر تحديداً أو أعد المحاولة.'
+          : '⚠️ الخادم مزدحم حالياً، حاول مرة أخرى بعد قليل أو اختر من الأسئلة السريعة.';
         typingEl.innerHTML = errMsg;
         showToast(errMsg, 5000);
       } finally {
