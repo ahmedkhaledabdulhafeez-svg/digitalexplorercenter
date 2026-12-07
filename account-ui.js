@@ -29,25 +29,23 @@
     styleEl.id = "explorer-account-ui-style";
     styleEl.textContent = `
       nav .in {
+        max-width: 1240px !important;
+        margin: auto !important;
+        padding: 0 20px !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: space-between !important;
-        gap: 10px !important;
+        justify-content: flex-start !important;
+        gap: 12px !important;
         overflow: visible !important;
-      }
-      .nav-links {
-        display: flex !important;
-        align-items: center !important;
-        gap: 6px;
-        min-width: 0;
-        flex: 1 1 auto;
+        position: relative !important;
       }
       .nav-account {
+        order: -1 !important;
         position: relative !important;
         z-index: 95 !important;
         flex: 0 0 auto !important;
         flex-shrink: 0 !important;
-        margin-inline-start: auto !important;
+        margin-inline-end: auto !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -55,6 +53,16 @@
         opacity: 1 !important;
         width: auto !important;
         height: auto !important;
+      }
+      .nav-links {
+        order: 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
+        margin-inline-end: auto !important;
       }
       .account-trigger {
         width: 40px !important;
@@ -517,8 +525,15 @@
           gap: 8px !important;
           overflow: visible !important;
         }
+        .nav-account {
+          order: -1 !important;
+          flex: 0 0 auto !important;
+          flex-shrink: 0 !important;
+          margin-inline-end: 0 !important;
+        }
         .nav-links {
-          justify-content: flex-start;
+          order: 1 !important;
+          justify-content: flex-start !important;
           gap: 8px;
           overflow-x: auto;
           scrollbar-width: none;
@@ -526,6 +541,7 @@
           flex: 1 1 auto;
           min-width: 0;
           scroll-snap-type: x mandatory;
+          margin-inline-end: 0 !important;
         }
         .nav-links::-webkit-scrollbar {
           display: none;
@@ -533,11 +549,6 @@
         .nav-links a {
           flex: 0 0 auto;
           scroll-snap-align: center;
-        }
-        .nav-account {
-          flex: 0 0 auto !important;
-          flex-shrink: 0 !important;
-          margin-inline-start: auto !important;
         }
         .account-trigger {
           width: 36px !important;
@@ -822,8 +833,9 @@
     if (!trigger || !menu) return;
     const rect = trigger.getBoundingClientRect();
     const topPos = Math.max(12, rect.bottom + 8);
+    const rightPos = Math.max(12, Math.round(window.innerWidth - rect.right));
     menu.style.top = topPos + "px";
-    menu.style.right = "14px";
+    menu.style.right = rightPos + "px";
     menu.style.left = "auto";
     menu.style.maxHeight = Math.max(240, window.innerHeight - topPos - 16) + "px";
   }
@@ -970,7 +982,7 @@
         <button type="button" class="account-trigger" id="accountTrigger" aria-expanded="false" aria-controls="accountMenu" aria-label="قائمة الحساب">👤</button>
         <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
       `;
-      mountTarget.appendChild(accountWrap);
+      mountTarget.insertBefore(accountWrap, mountTarget.firstChild);
     }
 
     if (document.body && !document.getElementById("accountMenu")) {
