@@ -23,80 +23,91 @@
   };
   let activeSectionFilter = "الكل";
   let eventsBound = false;
+  let scrollSpyBound = false;
 
   if (!document.getElementById("explorer-account-ui-style")) {
     const styleEl = document.createElement("style");
     styleEl.id = "explorer-account-ui-style";
     styleEl.textContent = `
-      nav .in {
-        max-width: 1240px !important;
-        margin: auto !important;
-        padding: 0 20px !important;
+      nav .in.has-nav-links {
+        max-width: 1240px;
+        margin: auto;
+        padding: 0 20px;
         display: flex !important;
         align-items: center !important;
         justify-content: flex-start !important;
-        gap: 12px !important;
+        gap: 12px;
         overflow: visible !important;
-        position: relative !important;
+        position: relative;
+      }
+      nav .in.has-nav-links .nav-account {
+        order: -1 !important;
+        margin-inline-end: 0 !important;
+      }
+      nav .in.has-nav-links .nav-links {
+        order: 1 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
+        scroll-behavior: smooth;
       }
       .nav-account {
-        order: -1 !important;
-        position: relative !important;
-        z-index: 95 !important;
+        position: relative;
+        z-index: 95;
         flex: 0 0 auto !important;
         flex-shrink: 0 !important;
-        margin-inline-end: auto !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
         visibility: visible !important;
         opacity: 1 !important;
-        width: auto !important;
-        height: auto !important;
-      }
-      .nav-links {
-        order: 1 !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px;
-        min-width: 0;
-        flex: 1 1 auto;
-        margin-inline-end: auto !important;
       }
       .account-trigger {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
-        padding: 0 !important;
-        border-radius: 50% !important;
-        border: 2px solid var(--gold, #f0b44c) !important;
-        background: radial-gradient(circle at top, #5c3622, #24130b) !important;
-        color: var(--gold, #f0b44c) !important;
-        display: grid !important;
-        place-items: center !important;
-        font-family: 'Cairo', sans-serif !important;
-        font-size: .95rem !important;
-        font-weight: 800 !important;
-        cursor: pointer !important;
-        transition: .25s !important;
-        box-shadow: 0 0 0 2px rgba(200, 130, 90, .35), 0 4px 12px rgba(0, 0, 0, .35) !important;
-        overflow: hidden !important;
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
+        min-height: 40px;
+        padding: 0;
+        border-radius: 50%;
+        border: 2px solid var(--gold, #f0b44c);
+        background: radial-gradient(circle at top, #5c3622, #24130b);
+        color: var(--gold, #f0b44c);
+        display: grid;
+        place-items: center;
+        font-family: 'Cairo', sans-serif;
+        font-size: .95rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: .25s;
+        box-shadow: 0 0 0 2px rgba(200, 130, 90, .35), 0 4px 12px rgba(0, 0, 0, .35);
+        overflow: hidden;
         visibility: visible !important;
         opacity: 1 !important;
       }
       .account-trigger:hover {
         transform: scale(1.06);
-        border-color: var(--sand, #f3dcb8) !important;
+        border-color: var(--sand, #f3dcb8);
       }
       .account-trigger img {
-        width: 100% !important;
-        height: 100% !important;
-        object-fit: cover !important;
-        object-position: center !important;
-        border-radius: 50% !important;
-        display: block !important;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        border-radius: 50%;
+        display: block;
+      }
+
+      /* إبراز الرابط النشط أثناء التمرير */
+      .nav-links a.explorer-spy-active,
+      nav a.explorer-spy-active {
+        color: var(--gold, #f0b44c) !important;
+        background: rgba(240, 180, 76, .16) !important;
+        border-radius: 999px;
+        box-shadow: inset 0 0 0 1px rgba(240, 180, 76, .45);
+        transition: color .2s ease, background-color .2s ease, box-shadow .2s ease;
       }
 
       .account-menu {
@@ -519,19 +530,19 @@
       }
 
       @media (max-width: 759px) {
-        nav .in {
+        nav .in.has-nav-links {
           justify-content: flex-start !important;
           padding: 0 10px !important;
-          gap: 8px !important;
+          gap: 8px;
           overflow: visible !important;
         }
-        .nav-account {
+        nav .in.has-nav-links .nav-account {
           order: -1 !important;
           flex: 0 0 auto !important;
           flex-shrink: 0 !important;
           margin-inline-end: 0 !important;
         }
-        .nav-links {
+        nav .in.has-nav-links .nav-links {
           order: 1 !important;
           justify-content: flex-start !important;
           gap: 8px;
@@ -541,21 +552,20 @@
           flex: 1 1 auto;
           min-width: 0;
           scroll-snap-type: x mandatory;
-          margin-inline-end: 0 !important;
         }
-        .nav-links::-webkit-scrollbar {
+        nav .in.has-nav-links .nav-links::-webkit-scrollbar {
           display: none;
         }
-        .nav-links a {
+        nav .in.has-nav-links .nav-links a {
           flex: 0 0 auto;
           scroll-snap-align: center;
         }
         .account-trigger {
-          width: 36px !important;
-          height: 36px !important;
-          min-width: 36px !important;
-          min-height: 36px !important;
-          font-size: .88rem !important;
+          width: 36px;
+          height: 36px;
+          min-width: 36px;
+          min-height: 36px;
+          font-size: .88rem;
         }
       }
     `;
@@ -656,6 +666,140 @@
     }
     applyAvatar(savedPhoto, savedName);
   };
+
+  /* شريط التنقل التفاعلي عند التمرير (Scroll-Spy + تمرير الرابط النشط أفقياً) */
+  function setupInteractiveNavScrollSpy() {
+    if (scrollSpyBound) return;
+    const navLinksContainer =
+      document.querySelector(".nav-links") ||
+      document.querySelector("header nav .in") ||
+      document.querySelector("nav");
+    if (!navLinksContainer) return;
+
+    const anchorLinks = Array.from(navLinksContainer.querySelectorAll('a[href^="#"]'));
+    if (!anchorLinks.length) return;
+
+    const sectionPairs = anchorLinks
+      .map((link) => {
+        const hash = link.getAttribute("href");
+        if (!hash || hash.length < 2) return null;
+        const target = document.querySelector(hash);
+        if (!target) return null;
+        return { link, target, id: hash.slice(1) };
+      })
+      .filter(Boolean);
+
+    if (!sectionPairs.length) return;
+    scrollSpyBound = true;
+
+    let lastActiveLink = null;
+    let isClickScrolling = false;
+    let clickScrollTimer = null;
+
+    function scrollLinkIntoHorizontalView(linkEl) {
+      if (!linkEl) return;
+      const container = linkEl.closest(".nav-links") || linkEl.parentElement;
+      if (!container) return;
+      if (container.scrollWidth <= container.clientWidth + 2) return;
+
+      const linkRect = linkEl.getBoundingClientRect();
+      const contRect = container.getBoundingClientRect();
+      const offsetCenter =
+        linkRect.left - contRect.left - (contRect.width / 2 - linkRect.width / 2);
+      container.scrollTo({
+        left: container.scrollLeft + offsetCenter,
+        behavior: "smooth"
+      });
+    }
+
+    function setActiveSpyLink(activeItem) {
+      if (!activeItem) return;
+      sectionPairs.forEach((item) => {
+        const isCurrent = item === activeItem;
+        item.link.classList.toggle("explorer-spy-active", isCurrent);
+        if (isCurrent) {
+          item.link.setAttribute("aria-current", "location");
+        } else if (item.link.getAttribute("aria-current") === "location") {
+          item.link.removeAttribute("aria-current");
+        }
+      });
+      if (lastActiveLink !== activeItem.link) {
+        lastActiveLink = activeItem.link;
+        scrollLinkIntoHorizontalView(activeItem.link);
+      }
+    }
+
+    anchorLinks.forEach((link) => {
+      link.addEventListener("click", function (e) {
+        const hash = link.getAttribute("href");
+        if (!hash || hash.length < 2) return;
+        const target = document.querySelector(hash);
+        if (!target) return;
+        e.preventDefault();
+
+        const matched = sectionPairs.find((p) => p.link === link);
+        if (matched) setActiveSpyLink(matched);
+
+        isClickScrolling = true;
+        clearTimeout(clickScrollTimer);
+        const navHeight =
+          (document.querySelector("header nav") || document.querySelector("nav"))?.offsetHeight || 64;
+        const topOffset =
+          target.getBoundingClientRect().top + window.scrollY - navHeight - 14;
+        window.scrollTo({
+          top: Math.max(0, topOffset),
+          behavior: "smooth"
+        });
+
+        clickScrollTimer = setTimeout(() => {
+          isClickScrolling = false;
+          updateActiveOnScroll();
+        }, 700);
+      });
+    });
+
+    function updateActiveOnScroll() {
+      if (isClickScrolling) return;
+      const navHeight =
+        (document.querySelector("header nav") || document.querySelector("nav"))?.offsetHeight || 64;
+      const triggerY = window.scrollY + navHeight + 90;
+
+      let currentItem = sectionPairs[0];
+      for (let i = 0; i < sectionPairs.length; i++) {
+        const item = sectionPairs[i];
+        const rect = item.target.getBoundingClientRect();
+        const absTop = rect.top + window.scrollY;
+        if (absTop <= triggerY) {
+          currentItem = item;
+        } else {
+          break;
+        }
+      }
+
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+        currentItem = sectionPairs[sectionPairs.length - 1];
+      }
+
+      if (currentItem) setActiveSpyLink(currentItem);
+    }
+
+    let ticking = false;
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          window.requestAnimationFrame(function () {
+            updateActiveOnScroll();
+            ticking = false;
+          });
+          ticking = true;
+        }
+      },
+      { passive: true }
+    );
+
+    updateActiveOnScroll();
+  }
 
   function renderProgressModalContent() {
     const summaryGrid = document.getElementById("progressSummaryGrid");
@@ -963,15 +1107,22 @@
 
     const isNavContainer =
       mountTarget.matches && mountTarget.matches("header nav .in, nav .in");
-    if (isNavContainer && !mountTarget.querySelector(".nav-links")) {
-      const directLinks = Array.from(mountTarget.children).filter(
-        (el) => el.tagName === "A" && !el.classList.contains("nav-account")
-      );
-      if (directLinks.length > 0) {
-        const linksWrap = document.createElement("div");
-        linksWrap.className = "nav-links";
-        mountTarget.insertBefore(linksWrap, directLinks[0]);
-        directLinks.forEach((lnk) => linksWrap.appendChild(lnk));
+
+    if (isNavContainer) {
+      let linksWrap = mountTarget.querySelector(".nav-links");
+      if (!linksWrap) {
+        const directLinks = Array.from(mountTarget.children).filter(
+          (el) => el.tagName === "A" && !el.classList.contains("nav-account")
+        );
+        if (directLinks.length > 0) {
+          linksWrap = document.createElement("div");
+          linksWrap.className = "nav-links";
+          mountTarget.insertBefore(linksWrap, directLinks[0]);
+          directLinks.forEach((lnk) => linksWrap.appendChild(lnk));
+        }
+      }
+      if (linksWrap && linksWrap.querySelectorAll("a").length > 0) {
+        mountTarget.classList.add("has-nav-links");
       }
     }
 
@@ -982,7 +1133,11 @@
         <button type="button" class="account-trigger" id="accountTrigger" aria-expanded="false" aria-controls="accountMenu" aria-label="قائمة الحساب">👤</button>
         <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
       `;
-      mountTarget.insertBefore(accountWrap, mountTarget.firstChild);
+      if (isNavContainer && mountTarget.classList.contains("has-nav-links")) {
+        mountTarget.insertBefore(accountWrap, mountTarget.firstChild);
+      } else {
+        mountTarget.appendChild(accountWrap);
+      }
     }
 
     if (document.body && !document.getElementById("accountMenu")) {
@@ -1072,6 +1227,7 @@
     }
 
     bindAccountEvents();
+    setupInteractiveNavScrollSpy();
     window.__setExplorerAccountUI(savedName, savedPhoto, savedProfile);
     if (window.__explorerProgress) {
       renderProgressUI(window.__explorerProgress);
