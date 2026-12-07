@@ -794,4 +794,112 @@
       }
 
       if (dragState.hasMoved) {
-        const
+        const ghost = document.getElementById('drag-ghost');
+        ghost.textContent = CONTINENT_BY_ID[dragState.id].name;
+        ghost.style.left = e.clientX + 'px';
+        ghost.style.top = e.clientY + 'px';
+        ghost.style.transform = dragState.pointerType === 'touch' ? 'translate(-50%, -115%)' : 'translate(-50%, -50%)';
+        ghost.classList.remove('hidden');
+
+        const hit = detectTargetAtClientPoint(e.clientX, e.clientY, dragState.pointerType);
+        if (hoveredTargetId !== hit) {
+          hoveredTargetId = hit;
+          updateMapStyles();
+        }
+      }
+    });
+
+    function endPointerDrag(e) {
+      if (!dragState) return;
+      const wasMoved = dragState.hasMoved;
+      const draggedId = dragState.id;
+      const pointerType = dragState.pointerType;
+
+      clearDragVisuals();
+
+      if (wasMoved) {
+        suppressNextClick = true;
+        const targetId = detectTargetAtClientPoint(e.clientX, e.clientY, pointerType);
+        if (targetId) {
+          handleDropAttempt(draggedId, targetId);
+        }
+      }
+    }
+
+    window.addEventListener('pointerup', endPointerDrag);
+    window.addEventListener('pointercancel', endPointerDrag);
+    window.addEventListener('blur', () => {
+      if (dragState) clearDragVisuals();
+    });
+
+    function resetActivity() {
+      if (dragState) clearDragVisuals();
+      trayIds = shuffle(CONTINENTS.map(c => c.id));
+      placedIds = [];
+      attempts = 0;
+      mistakes = 0;
+      startedAt = Date.now();
+      selectedTrayId = null;
+      hoveredTargetId = null;
+      errorTargetId = null;
+      Object.keys(continentVisualState).forEach(k => delete continentVisualState[k]);
+
+      const banner = document.getElementById('completion-banner');
+      banner.classList.add('hidden');
+      banner.classList.remove('flex');
+      setFeedback('info', 'اختر أي قارة من الأعلى واسحبها إلى مكانها الصحيح على الخريطة الصماء.');
+      updateScoreUI();
+      buildTray();
+      updateMapStyles();
+    }
+
+    d3.json('https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json').then(world => {
+      const countries = topojson.feature(world, world.objects.countries).features;
+      const g = d3.select('#earth-countries-layer');
+
+      g.selectAll('path')
+        .data(countries)
+        .enter()
+        .append('path')
+        .attr('d', path)
+        .attr('fill', '#F2ECE1')
+        .attr('stroke', '#C5B7A5')
+        .attr('stroke-width', 0.8)
+        .attr('class', 'country-path')
+        .attr('data-continent-id', d => getCountryContinent(d.id, d3.geoCentroid(d)))
+        .each(function() {
+          const contId = this.getAttribute('data-continent-id');
+          if (!pathsByContinent[contId]) pathsByContinent[contId] = [];
+          pathsByContinent[contId].push(this);
+        })
+        .on('mouseenter', function() {
+          if (dragState) return;
+          const contId = this.getAttribute('data-continent-id');
+          if (!placedIds.includes(contId) && selectedTrayId) {
+            hoveredTargetId = contId;
+            updateMapStyles();
+          }
+        })
+        .on('mouseleave', function() {
+          if (dragState) return;
+          const contId = this.getAttribute('data-continent-id');
+          if (hoveredTargetId === contId) {
+            hoveredTargetId = null;
+            updateMapStyles();
+          }
+        })
+        .on('click', function() {
+          const contId = this.getAttribute('data-continent-id');
+          if (!placedIds.includes(contId) && selectedTrayId) {
+            handleDropAttempt(selectedTrayId, contId);
+          }
+        });
+
+      buildDropSlotsOnce();
+      resetActivity();
+    });
+  </script>
+  <script src="../chatbot.js"></script>
+  <script src="../footer.js"></script>
+</body>
+</html>
