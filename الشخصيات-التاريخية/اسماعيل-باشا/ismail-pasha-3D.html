@@ -19,7 +19,7 @@ if(sessionStorage.getItem("explorerSessionVerified")!=="true"){
 </script>
 <script type="module" src="../../auth-guard.js"></script>
 <noscript><meta http-equiv="refresh" content="0;url=../../index.html"></noscript>
-
+  
 <title>شخصية | إسماعيل باشا 3D</title>
 <link rel="icon" type="image/png" href="../../favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,20 +36,9 @@ if(sessionStorage.getItem("explorerSessionVerified")!=="true"){
   --copper:#c8825a; --gold:#f0b44c; --sand:#f3dcb8; --text:#f6e8d4; --mute:#c9ae94;
   --ok:#6fc2a8; --bad:#d9784a;
 }
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+*{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{
-  font-family:'Cairo',sans-serif;
-  background:var(--bg);
-  color:var(--text);
-  overflow-x:hidden;
-  line-height:1.8;
-  min-height:100vh;
-  display:flex;
-  flex-direction:column;
-  padding-bottom:0 !important;
-  margin-bottom:0 !important;
-}
+body{font-family:'Cairo',sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden;line-height:1.8}
 a{color:inherit;text-decoration:none}
 button,input{font-family:inherit}
 :focus-visible{outline:2px solid var(--gold);outline-offset:3px}
@@ -61,10 +50,16 @@ button,input{font-family:inherit}
 /* ===== Header ===== */
 header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .bar{max-width:1240px;margin:auto;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bar img{width:50px;height:50px;object-fit:contain;border-radius:50%;background:#fff;padding:3px;flex-shrink:0}
+.bar img{width:50px;height:50px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
 .brand{text-align:center}
 .brand b{font-family:'Reem Kufi',sans-serif;font-size:1.25rem;color:var(--sand);display:block;line-height:1.4}
 .brand small{color:var(--gold);font-weight:600;font-size:.8rem}
+nav{display:none;background:var(--bg2);border-bottom:1px solid var(--line)}
+nav .in{max-width:1240px;margin:auto;display:flex;justify-content:center;gap:4px;padding:0 20px}
+nav a{padding:6px 22px;margin:6px 0;border-radius:14px;font-size:.88rem;font-weight:600;color:var(--mute);transition:.25s}
+nav a:hover{color:var(--sand)}
+nav a.on{background:var(--copper);color:#2a150b}
+@media(min-width:760px){nav{display:block}}
 
 /* ===== Sub bar + back button + title ===== */
 .backrow{padding:20px 0 0;display:flex;justify-content:flex-start}
@@ -78,7 +73,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-f
 .title p{color:var(--mute);font-size:.95rem;max-width:640px;margin:0 auto}
 
 /* ===== Page layout ===== */
-.wrap,main{flex:1;max-width:1240px;width:100%;margin:auto;padding:0 20px}
+.wrap{max-width:1240px;margin:auto;padding:0 20px}
 section.blk{padding:40px 0 10px}
 .head{display:flex;align-items:center;gap:16px;margin-bottom:26px}
 .head .ic{border-radius:18px;width:56px;height:56px;border:1px solid var(--copper);display:grid;place-items:center;font-size:1.6rem;background:rgba(200,130,90,.12);transform:rotate(45deg);flex-shrink:0;margin:6px}
@@ -98,7 +93,7 @@ section.blk{padding:40px 0 10px}
 
 .canvas-side{position:relative;flex:1;height:430px;min-height:400px}
 @media(min-width:900px){.canvas-side{height:100%}}
-#threeCanvasContainer{width:100%;height:100%;cursor:grab;touch-action:none}
+#threeCanvasContainer{width:100%;height:100%;cursor:grab;touch-action:pan-y}
 #threeCanvasContainer:active{cursor:grabbing}
 #threeCanvasContainer canvas{display:block;width:100%!important;height:100%!important}
 #modelLoadingMessage{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;color:var(--sand);font-weight:700;font-size:.95rem;pointer-events:none;text-align:center;padding:20px}
@@ -261,10 +256,8 @@ section.blk{padding:40px 0 10px}
 .exp.show{display:block}
 .exp b{color:var(--gold)}
 
-.strip{width:100%;height:10px;margin-top:50px;background:repeating-linear-gradient(90deg,var(--copper) 0 18px,transparent 18px 26px,var(--gold) 26px 34px,transparent 34px 42px);opacity:.7}
-footer{display:block;width:100%;background:#24130b;text-align:center;padding:24px 16px;color:var(--mute);border-top:1px solid var(--line)}
-footer p{margin:0 0 6px;font-size:.9rem;font-weight:600;color:var(--mute)}
-footer .f-copy{margin:0;font-size:.8rem;font-weight:400;opacity:.75}
+.strip{border-radius:99px;height:10px;margin-top:60px;background:repeating-linear-gradient(90deg,var(--copper) 0 18px,transparent 18px 26px,var(--gold) 26px 34px,transparent 34px 42px);opacity:.7}
+footer{background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);font-weight:600;font-size:.9rem;border-top:1px solid var(--line)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -272,13 +265,13 @@ footer .f-copy{margin:0;font-size:.8rem;font-weight:400;opacity:.75}
 
 <header>
   <div class="bar">
-    <img src="https://upload.wikimedia.org/wikipedia/ar/f/f7/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A3%D8%B3%D9%88%D8%A7%D9%86.png?utm_source=ar.wikipedia.org&utm_campaign=index&utm_content=original" alt="شعار جامعة أسوان" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+    <img src="https://upload.wikimedia.org/wikipedia/ar/f/f7/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A3%D8%B3%D9%88%D8%A7%D9%86.png?utm_source=ar.wikipedia.org&utm_campaign=index&utm_content=original" alt="شعار جامعة أسوان">
     <div class="brand"><b>مركز المستكشف الرقمي</b><small>محاكاة الشخصيات — الصف الثالث الإعدادي</small></div>
-    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEzagK-_Zmqbzw25mmC78SZwqlNOLOK24tSfODSl1WydvvBxkharGt-Mmz&s=10" alt="شعار كلية التربية النوعية وقسم تكنولوجيا التعليم" referrerpolicy="no-referrer" onerror="this.style.display='none'">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEzagK-_Zmqbzw25mmC78SZwqlNOLOK24tSfODSl1WydvvBxkharGt-Mmz&s=10" alt="شعار كلية التربية النوعية وقسم تكنولوجيا التعليم">
   </div>
 </header>
 
-<main>
+<main class="wrap">
 
   <div class="backrow"><a href="../../قسم-التاريخ/الدرس-التالت-مصر-في-عصر-خلفاء-محمد-علي.html" class="back"><span>العودة للدرس</span><span>←</span></a></div>
 
@@ -333,7 +326,7 @@ footer .f-copy{margin:0;font-size:.8rem;font-weight:400;opacity:.75}
             </div>
           </div>
 
-          <button type="button" class="speech-btn" onclick="playMainSpeech()">
+          <button class="speech-btn" onclick="playMainSpeech()">
             <span class="l"><span style="font-size:1.3rem">📢</span><span><b>الخطاب التاريخي</b><small>نهضة مصر وتحديث مؤسساتها في عهد إسماعيل باشا</small></span></span>
             <b>استمع</b>
           </button>
@@ -341,7 +334,7 @@ footer .f-copy{margin:0;font-size:.8rem;font-weight:400;opacity:.75}
           <div id="dialogueOutputBox" class="dialogue-box" aria-live="polite">
             <div class="row">
               <div class="who"><span id="speakingIndicatorDot" class="dot"></span><span id="speakingIndicatorText">صوت الشخصية التاريخية</span></div>
-              <button type="button" id="btnPlayVoice" onclick="togglePlaySpeech()" title="تشغيل / إيقاف">▶</button>
+              <button id="btnPlayVoice" onclick="togglePlaySpeech()" title="تشغيل / إيقاف">▶</button>
             </div>
             <p id="speechBubbleText" class="no-scrollbar"></p>
           </div>
@@ -402,10 +395,10 @@ footer .f-copy{margin:0;font-size:.8rem;font-weight:400;opacity:.75}
 </main>
 
 <!-- ==================== الفوتر ==================== -->
-<div class="strip"></div>
+<div class="strip" style="width: 100%; border-radius: 0; margin-top: 50px;"></div>
 <footer>
-  <p>تصميم وإعداد: طلاب الفرقة الرابعة - قسم تكنولوجيا التعليم | جامعة أسوان</p>
-  <p class="f-copy">جميع الحقوق محفوظة © مركز المستكشف الرقمي</p>
+  <p style="margin: 0 0 6px;">تصميم وإعداد: طلاب الفرقة الرابعة - قسم تكنولوجيا التعليم | جامعة أسوان</p>
+  <p style="margin: 0; font-size: 0.8rem; opacity: 0.75;">جميع الحقوق محفوظة © مركز المستكشف الرقمي</p>
 </footer>
 
 <script>
@@ -1066,7 +1059,6 @@ function renderDialogues() {
   const box = document.getElementById('questionsContainer');
   figure.dialogues.forEach(d => {
     const btn = document.createElement('button');
-    btn.type = 'button';
     btn.className = 'qbtn';
     btn.innerHTML = `<span style="color:var(--gold)">💬</span><span>${d.q}</span>`;
     btn.onclick = () => {
@@ -1194,7 +1186,6 @@ function renderQuiz() {
     const exp = qBox.querySelector('.exp');
     qz.options.forEach((opt, optIdx) => {
       const b = document.createElement('button');
-      b.type = 'button';
       b.className = 'opt';
       b.textContent = opt;
       b.onclick = () => {
@@ -1223,7 +1214,6 @@ window.addEventListener('DOMContentLoaded', () => {
   buildCharacterModel();
 });
 </script>
-<script src="../../chatbot.js"></script>
 <script src="../../footer.js"></script>
 </body>
 </html>
