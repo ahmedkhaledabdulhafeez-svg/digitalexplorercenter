@@ -57,10 +57,42 @@ header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-f
 nav{background:var(--bg2);border-bottom:1px solid var(--line)}
 nav .in{position:relative;max-width:1240px;margin:auto;min-height:44px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;padding:6px 20px}
 .nav-left{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;z-index:2}
-@media(max-width:768px){.nav-left{position:static;transform:none;order:-1;width:100%;justify-content:center}}
 .nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
 .nav-badge{white-space:nowrap;padding:5px 18px;border-radius:14px;font-size:.86rem;font-weight:700;background:var(--copper);color:#2a150b}
 #navAccountHost{display:inline-flex;align-items:center;gap:8px;min-height:32px}
+
+@media(max-width:768px){
+  nav .in{
+    position:static;
+    min-height:auto;
+    padding:6px 14px;
+    justify-content:flex-start;
+    align-items:center;
+    flex-wrap:nowrap;
+    gap:10px;
+  }
+  .nav-left{
+    position:static;
+    transform:none;
+    order:2;
+    width:auto;
+    justify-content:flex-start;
+  }
+  .nav-right{
+    order:1;
+    gap:0;
+    flex-wrap:nowrap;
+  }
+  .nav-badge{
+    padding:4px 12px;
+    border-radius:12px;
+    font-size:.78rem;
+    line-height:1.4;
+  }
+  #navAccountHost{
+    min-height:0;
+  }
+}
 
 /* ===== Sub bar + back button + title ===== */
 .backrow{padding:20px 0 0;display:flex;justify-content:flex-start}
