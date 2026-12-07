@@ -1296,4 +1296,8 @@
       const statusEl = document.getElementById("profileStatus");
       if (statusEl) statusEl.textContent = "⚠️ تعذر ربط Firebase بالصفحة";
     });
+    // تحميل سلوك الهيدر المشترك (بيتجاهل الصفحة الرئيسية تلقائياً)
+  const navScript = document.createElement("script");
+  navScript.src = `${rootPrefix}nav-behavior.js`;
+  document.head.appendChild(navScript);
 })();
