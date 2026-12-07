@@ -85,51 +85,69 @@ export default async function handler(req, res) {
     }
 
     const reply = replyText;
+    let ttsError = null;
 
-    if (mode === 'character' && geminiKey) {
-      try {
+    if (mode === 'character') {
+      if (!geminiKey) {
+        ttsError = 'GEMINI_API_KEY غير مضبوط في بيئة التشغيل';
+      } else {
         const voiceName = body.voiceName || 'Puck';
-        const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=${encodeURIComponent(geminiKey)}`;
-        const ttsRes = await fetch(ttsUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{ parts: [{ text: reply }] }],
-            generationConfig: {
-              responseModalities: ['AUDIO'],
-              speechConfig: {
-                voiceConfig: {
-                  prebuiltVoiceConfig: { voiceName }
+        const candidateModels = [
+          process.env.GEMINI_TTS_MODEL,
+          'gemini-2.5-flash-preview-tts',
+          'gemini-3.8-flash-tts'
+        ].filter((m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx);
+
+        for (const ttsModel of candidateModels) {
+          try {
+            const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(geminiKey)}`;
+            const ttsRes = await fetch(ttsUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: reply }] }],
+                generationConfig: {
+                  responseModalities: ['AUDIO'],
+                  speechConfig: {
+                    voiceConfig: {
+                      prebuiltVoiceConfig: { voiceName }
+                    }
+                  }
                 }
-              }
-            }
-          })
-        });
-
-        if (ttsRes.ok) {
-          const ttsJson = await ttsRes.json().catch(() => ({}));
-          const parts = ttsJson.candidates?.[0]?.content?.parts || [];
-          const audioPart = parts.find((p) => p && (p.inlineData || p.inline_data));
-          const inlineData = audioPart ? (audioPart.inlineData || audioPart.inline_data) : null;
-
-          if (inlineData && inlineData.data) {
-            return res.status(200).json({
-              ok: true,
-              reply,
-              audio: inlineData.data,
-              mimeType: inlineData.mimeType || inlineData.mime_type || 'audio/wav'
+              })
             });
+
+            if (ttsRes.ok) {
+              const ttsJson = await ttsRes.json().catch(() => ({}));
+              const parts = ttsJson.candidates?.[0]?.content?.parts || [];
+              const audioPart = parts.find((p) => p && (p.inlineData || p.inline_data));
+              const inlineData = audioPart ? (audioPart.inlineData || audioPart.inline_data) : null;
+
+              if (inlineData && inlineData.data) {
+                return res.status(200).json({
+                  ok: true,
+                  reply,
+                  audio: inlineData.data,
+                  mimeType: inlineData.mimeType || inlineData.mime_type || 'audio/wav',
+                  ttsModel
+                });
+              }
+              ttsError = `لم يرجع ${ttsModel} بيانات صوتية`;
+            } else {
+              const errJson = await ttsRes.json().catch(() => ({}));
+              const msg = (errJson.error && errJson.error.message) || `HTTP ${ttsRes.status}`;
+              ttsError = `${ttsModel}: ${msg}`;
+              console.error('Gemini TTS HTTP Error:', ttsError);
+            }
+          } catch (ttsErr) {
+            ttsError = `${ttsModel}: ${ttsErr.message || String(ttsErr)}`;
+            console.error('Gemini TTS Error:', ttsError);
           }
-        } else {
-          const errText = await ttsRes.text().catch(() => '');
-          console.error('Gemini TTS HTTP Error:', ttsRes.status, errText);
         }
-      } catch (ttsErr) {
-        console.error('Gemini TTS Error:', ttsErr);
       }
     }
 
-    return res.status(200).json({ ok: true, reply, audio: null });
+    return res.status(200).json({ ok: true, reply, audio: null, ttsError });
   } catch (err) {
     return res.status(500).json({ ok: false, error: err.message || String(err) });
   }
