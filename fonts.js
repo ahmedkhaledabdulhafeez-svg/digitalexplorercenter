@@ -38,17 +38,12 @@
       font-weight: 800 !important;
     }
 
-    /* حجم ولون موحد وواضح لعنوان الهيرو وسطوره بالكامل */
+    /* حجم وخط موحد لعنوان الهيرو وسطوره مع الإبقاء على لونه/تدرجه الأصلي في الصفحة */
     .hero h1, .hero-title {
       font-family: 'Cairo', sans-serif !important;
       font-size: clamp(1.85rem, 4.3vw, 3.4rem) !important;
       font-weight: 800 !important;
       line-height: 1.32 !important;
-      background: none !important;
-      -webkit-background-clip: border-box !important;
-      background-clip: border-box !important;
-      -webkit-text-fill-color: #f6e8d4 !important;
-      color: #f6e8d4 !important;
     }
 
     .hero h1 *, .hero-title * {
@@ -56,11 +51,6 @@
       font-size: 1em !important;
       font-weight: 800 !important;
       line-height: inherit !important;
-      background: none !important;
-      -webkit-background-clip: border-box !important;
-      background-clip: border-box !important;
-      -webkit-text-fill-color: #f6e8d4 !important;
-      color: #f6e8d4 !important;
     }
 
     /* استثناء اسم الجامعة وعناوين تقسيم الإشراف والإعداد لتبقى بـ Reem Kufi */
