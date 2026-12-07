@@ -1,0 +1,113 @@
+export default async function handler(req, res) {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  try {
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const mode = body.mode || 'chat';
+
+    const trKey = process.env.TOKENROUTER_API_KEY || '';
+    const trBase = (process.env.TOKENROUTER_BASE_URL || 'https://api.tokenrouter.com/v1').replace(/\/+$/, '');
+    const trModel = body.model || process.env.TOKENROUTER_MODEL || 'deepseek-chat';
+    const geminiKey = process.env.GEMINI_API_KEY || '';
+
+    if (!trKey) {
+      return res.status(500).json({ ok: false, error: 'TOKENROUTER_API_KEY غير مضبوط' });
+    }
+
+    let messages = [];
+    let maxTokens = 450;
+
+    if (mode === 'character') {
+      const charName = body.characterName || 'شخصية تاريخية';
+      const persona =
+        body.personaPrompt ||
+        `أنت ${charName} من منهج الدراسات الاجتماعية للصف الثالث الإعدادي بمصر. أجب بلسان الشخصية بوضوح ودقة تاريخية وبإيجاز من 2 إلى 4 جمل مناسبة للنطق الصوتي.`;
+      const question = String(body.question || '').trim();
+      if (!question) {
+        return res.status(400).json({ ok: false, error: 'السؤال فارغ' });
+      }
+      messages = [
+        { role: 'system', content: persona },
+        { role: 'user', content: question }
+      ];
+      maxTokens = 220;
+    } else {
+      const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
+      const sysPrompt =
+        body.systemPrompt ||
+        'أنت مساعد تعليمي ذكي لطلاب الصف الثالث الإعدادي في منصة مركز المستكشف الرقمي لمادة الدراسات الاجتماعية. أجب بدقة ووضوح واختصار مفيد باللغة العربية.';
+      messages = [{ role: 'system', content: sysPrompt }, ...history];
+      if (body.message) {
+        messages.push({ role: 'user', content: String(body.message) });
+      }
+    }
+
+    const trRes = await fetch(`${trBase}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${trKey}`
+      },
+      body: JSON.stringify({
+        model: trModel,
+        messages,
+        temperature: 0.65,
+        max_tokens: maxTokens
+      })
+    });
+
+    const trData = await trRes.json().catch(() => ({}));
+    if (!trRes.ok) {
+      return res.status(trRes.status).json({
+        ok: false,
+        error: (trData.error && trData.error.message) || `خطأ من TokenRouter (${trRes.status})`
+      });
+    }
+
+    const reply = (trData.choices?.[0]?.message?.content || '').trim();
+    if (!reply) {
+      return res.status(502).json({ ok: false, error: 'لم يتم استلام نص من النموذج' });
+    }
+
+    if (mode === 'character' && geminiKey) {
+      try {
+        const voiceName = body.voiceName || 'Puck';
+        const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        const ttsRes = await fetch(ttsUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: reply }] }],
+            generationConfig: {
+              responseModalities: ['AUDIO'],
+              speechConfig: {
+                voiceConfig: {
+                  prebuiltVoiceConfig: { voiceName }
+                }
+              }
+            }
+          })
+        });
+
+        if (ttsRes.ok) {
+          const ttsJson = await ttsRes.json().catch(() => ({}));
+          const inlineData = ttsJson.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (inlineData && inlineData.data) {
+            return res.status(200).json({
+              ok: true,
+              reply,
+              audio: inlineData.data,
+              mimeType: inlineData.mimeType || 'audio/wav'
+            });
+          }
+        }
+      } catch (_) {}
+    }
+
+    return res.status(200).json({ ok: true, reply, audio: null });
+  } catch (err) {
+    return res.status(500).json({ ok: false, error: err.message || String(err) });
+  }
+}
