@@ -3,16 +3,15 @@
   window.__explorerAccountUIInitialized = true;
 
   function resolveRootPrefix() {
-    const pathname = window.location.pathname || "";
-    if (
-      pathname.includes("/قسم-الجغرافيا/") ||
-      pathname.includes("/قسم-التاريخ/") ||
-      pathname.includes("/محاكاة-الشخصيات/") ||
-      pathname.includes("/الخرائط/")
-    ) {
-      return "../";
-    }
-    return "./";
+    const pathname = decodeURIComponent(window.location.pathname || "/");
+    const cleanPath = pathname.replace(/^\/+|\/+$/g, "");
+    if (!cleanPath) return "./";
+    const segments = cleanPath.split("/");
+    const isFile =
+      !pathname.endsWith("/") && /\.[a-zA-Z0-9]+$/.test(segments[segments.length - 1]);
+    const folderDepth = isFile ? Math.max(0, segments.length - 1) : segments.length;
+    if (folderDepth <= 0) return "./";
+    return "../".repeat(folderDepth);
   }
 
   const rootPrefix = resolveRootPrefix();
@@ -29,13 +28,27 @@
     const styleEl = document.createElement("style");
     styleEl.id = "explorer-account-ui-style";
     styleEl.textContent = `
+      nav .in {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1 1 auto;
+      }
       .nav-account {
-        position: sticky;
-        right: 0;
-        top: 0;
-        z-index: 75;
+        position: relative;
+        z-index: 80;
+        flex: 0 0 auto;
         flex-shrink: 0;
-        margin-inline-end: 10px;
+        margin-inline-start: auto;
+        display: inline-flex;
+        align-items: center;
       }
       .account-trigger {
         width: 40px;
@@ -70,10 +83,10 @@
 
       .account-menu {
         position: fixed;
-        top: auto;
-        right: 12px;
-        width: min(330px, calc(100vw - 24px));
-        max-height: calc(100vh - 115px);
+        top: 64px;
+        right: 14px;
+        width: min(330px, calc(100vw - 28px));
+        max-height: calc(100vh - 90px);
         overflow-y: auto;
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
@@ -85,7 +98,7 @@
         box-shadow: 0 18px 40px rgba(0, 0, 0, .72);
         padding: 14px 12px;
         display: none;
-        z-index: 95;
+        z-index: 9990;
         font-family: 'Cairo', sans-serif;
         direction: rtl;
         color: var(--text, #f6e8d4);
@@ -487,42 +500,34 @@
         border-color: #ff5252;
       }
 
-      @media (min-width: 760px) {
-        .nav-account {
-          position: absolute;
-          right: 20px;
-          top: 50%;
-          transform: translateY(-50%);
-          margin-inline-end: 0;
-        }
-        .account-menu {
-          position: absolute;
-          top: calc(100% + 8px);
-          right: 0;
-        }
-      }
       @media (max-width: 759px) {
         nav .in {
           justify-content: flex-start;
           padding: 0 10px;
-          gap: 6px;
+          gap: 8px;
           overflow: visible;
         }
         .nav-links {
           justify-content: flex-start;
+          gap: 8px;
           overflow-x: auto;
           scrollbar-width: none;
           -webkit-overflow-scrolling: touch;
-          flex: 1;
+          flex: 1 1 auto;
           min-width: 0;
+          scroll-snap-type: x mandatory;
         }
         .nav-links::-webkit-scrollbar {
           display: none;
         }
-        nav a {
-          padding: 5px 14px;
-          margin: 5px 0;
-          font-size: .82rem;
+        .nav-links a {
+          flex: 0 0 auto;
+          scroll-snap-align: center;
+        }
+        .nav-account {
+          flex: 0 0 auto;
+          flex-shrink: 0;
+          margin-inline-start: auto;
         }
         .account-trigger {
           width: 36px;
@@ -634,16 +639,21 @@
     const recordsList = document.getElementById("progressRecordsList");
     if (!summaryGrid || !recordsList) return;
 
-    const completedIds = Array.isArray(latestProgressData?.completedIds) ? latestProgressData.completedIds : [];
+    const completedIds = Array.isArray(latestProgressData?.completedIds)
+      ? latestProgressData.completedIds
+      : [];
     const total = Math.max(1, Number(latestProgressData?.totalActivities) || 12);
     const done = Math.min(total, completedIds.length);
-    const pct = typeof latestProgressData?.percentage === "number"
-      ? latestProgressData.percentage
-      : Math.round((done / total) * 100);
+    const pct =
+      typeof latestProgressData?.percentage === "number"
+        ? latestProgressData.percentage
+        : Math.round((done / total) * 100);
     const details = latestProgressData?.completedDetails || {};
 
     const allEntries = completedIds.map((id) => details[id] || { id: id, title: id, section: "عام" });
-    const scoredEntries = allEntries.filter((item) => typeof item.score === "number" && !Number.isNaN(item.score));
+    const scoredEntries = allEntries.filter(
+      (item) => typeof item.score === "number" && !Number.isNaN(item.score)
+    );
     const avgScore = scoredEntries.length
       ? Math.round(
           scoredEntries.reduce((acc, item) => {
@@ -688,17 +698,18 @@
           .filter(Boolean)
           .join(" • ");
 
-        const answersHtml = Array.isArray(item.answers) && item.answers.length
-          ? `<div class="progress-answers-box">${item.answers
-              .map((ans) => {
-                const isCorrect = ans.correct === true;
-                return `<div class="progress-answer-row">
+        const answersHtml =
+          Array.isArray(item.answers) && item.answers.length
+            ? `<div class="progress-answers-box">${item.answers
+                .map((ans) => {
+                  const isCorrect = ans.correct === true;
+                  return `<div class="progress-answer-row">
                   <span><b>السؤال:</b> ${escapeHtml(ans.question || "")}</span>
                   <span class="${isCorrect ? "ans-ok" : "ans-bad"}">${isCorrect ? "✔" : "✘"} ${escapeHtml(ans.chosen ?? ans.answer ?? "")}</span>
                 </div>`;
-              })
-              .join("")}</div>`
-          : "";
+                })
+                .join("")}</div>`
+            : "";
 
         return `
           <div class="progress-record-card">
@@ -740,12 +751,15 @@
     const badgeEl = document.getElementById("accountProgressBadge");
     if (!pctEl || !fillEl || !countEl || !badgeEl) return;
 
-    const completedIds = Array.isArray(latestProgressData.completedIds) ? latestProgressData.completedIds : [];
+    const completedIds = Array.isArray(latestProgressData.completedIds)
+      ? latestProgressData.completedIds
+      : [];
     const total = Math.max(1, Number(latestProgressData.totalActivities) || 12);
     const done = Math.min(total, completedIds.length);
-    const pct = typeof latestProgressData.percentage === "number"
-      ? Math.max(0, Math.min(100, latestProgressData.percentage))
-      : Math.round((done / total) * 100);
+    const pct =
+      typeof latestProgressData.percentage === "number"
+        ? Math.max(0, Math.min(100, latestProgressData.percentage))
+        : Math.round((done / total) * 100);
 
     pctEl.textContent = pct + "%";
     fillEl.style.width = pct + "%";
@@ -790,6 +804,18 @@
     reader.readAsDataURL(file);
   }
 
+  function positionMenu() {
+    const trigger = document.getElementById("accountTrigger");
+    const menu = document.getElementById("accountMenu");
+    if (!trigger || !menu) return;
+    const rect = trigger.getBoundingClientRect();
+    const topPos = Math.max(12, rect.bottom + 8);
+    menu.style.top = topPos + "px";
+    menu.style.right = "14px";
+    menu.style.left = "auto";
+    menu.style.maxHeight = Math.max(240, window.innerHeight - topPos - 16) + "px";
+  }
+
   function bindAccountEvents() {
     if (eventsBound) return;
     const trigger = document.getElementById("accountTrigger");
@@ -800,21 +826,6 @@
     const uploadPhotoBtn = document.getElementById("uploadPhotoBtn");
     const fileInput = document.getElementById("avatarFileInput");
     const profileForm = document.getElementById("studentProfileForm");
-
-    function positionMenu() {
-      const rect = trigger.getBoundingClientRect();
-      if (window.innerWidth >= 760) {
-        menu.style.top = "calc(100% + 8px)";
-        menu.style.right = "0";
-        menu.style.left = "auto";
-        menu.style.maxHeight = Math.max(240, window.innerHeight - rect.bottom - 20) + "px";
-      } else {
-        menu.style.top = rect.bottom + 8 + "px";
-        menu.style.right = "12px";
-        menu.style.left = "auto";
-        menu.style.maxHeight = Math.max(240, window.innerHeight - rect.bottom - 18) + "px";
-      }
-    }
 
     function setMenuOpen(open) {
       menu.classList.toggle("open", open);
@@ -857,6 +868,13 @@
     window.addEventListener("resize", function () {
       if (menu.classList.contains("open")) positionMenu();
     });
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (menu.classList.contains("open")) positionMenu();
+      },
+      { passive: true }
+    );
 
     if (uploadPhotoBtn && fileInput) {
       uploadPhotoBtn.addEventListener("click", function (e) {
@@ -906,321 +924,44 @@
     });
   }
 
+  function findBestMountTarget() {
+    const navIn = document.querySelector("header nav .in") || document.querySelector("nav .in");
+    if (navIn) return navIn;
+    const nav = document.querySelector("header nav") || document.querySelector("nav");
+    if (nav) return nav;
+    const headerBar = document.querySelector("header .bar") || document.querySelector("header");
+    return headerBar || null;
+  }
+
   function ensureAccountDOM() {
-    const navIn = document.querySelector("nav .in") || document.querySelector("nav");
-    if (!navIn) return false;
+    const mountTarget = findBestMountTarget();
+    if (!mountTarget) return false;
+
+    const isNavContainer =
+      mountTarget.matches && mountTarget.matches("header nav .in, nav .in");
+    if (isNavContainer && !mountTarget.querySelector(".nav-links")) {
+      const directLinks = Array.from(mountTarget.children).filter(
+        (el) => el.tagName === "A" && !el.classList.contains("nav-account")
+      );
+      if (directLinks.length > 0) {
+        const linksWrap = document.createElement("div");
+        linksWrap.className = "nav-links";
+        mountTarget.insertBefore(linksWrap, directLinks[0]);
+        directLinks.forEach((lnk) => linksWrap.appendChild(lnk));
+      }
+    }
 
     if (!document.getElementById("accountTrigger")) {
       const accountWrap = document.createElement("div");
       accountWrap.className = "nav-account";
       accountWrap.innerHTML = `
         <button type="button" class="account-trigger" id="accountTrigger" aria-expanded="false" aria-controls="accountMenu" aria-label="قائمة الحساب">👤</button>
-        <div class="account-menu" id="accountMenu" role="menu">
-          <div class="account-hero-box">
-            <div class="account-big-avatar" id="accountBigAvatar">👤</div>
-            <div class="account-menu-name" id="accountMenuName">الحساب</div>
-          </div>
-
-          <div class="account-progress-box" id="accountProgressBox">
-            <div class="account-progress-top">
-              <span class="account-progress-title">📊 تقدمك في المنصة</span>
-              <span class="account-progress-percent" id="accountProgressPercent">0%</span>
-            </div>
-            <div class="account-progress-bar">
-              <div class="account-progress-fill" id="accountProgressFill"></div>
-            </div>
-            <div class="account-progress-meta">
-              <span id="accountProgressCount">0 / 0 نشاط مكتمل</span>
-              <span id="accountProgressBadge">بداية الرحلة</span>
-            </div>
-            <button type="button" class="account-details-btn" id="openProgressDetailsBtn">📋 التفاصيل</button>
-          </div>
-
-          <button type="button" class="menu-action-item" id="uploadPhotoBtn" role="menuitem">🖼️ إضافة صورة</button>
-
-          <form class="student-form" id="studentProfileForm">
-            <div class="student-field">
-              <label for="nameArInput">الاسم بالعربية</label>
-              <input type="text" id="nameArInput" placeholder="اكتب اسمك بالعربية">
-            </div>
-            <div class="student-field">
-              <label for="nameEnInput">الاسم بالإنجليزية</label>
-              <input type="text" id="nameEnInput" dir="ltr" placeholder="Full Name in English">
-            </div>
-            <div class="student-field">
-              <label for="gradeInput">الفرقة</label>
-              <input type="text" id="gradeInput" placeholder="مثال: الفرقة الرابعة">
-            </div>
-            <div class="student-row-2">
-              <div class="student-field">
-                <label for="semesterInput">الفصل الدراسي</label>
-                <input type="text" id="semesterInput" placeholder="الأول / الثاني">
-              </div>
-              <div class="student-field">
-                <label for="sectionInput">الفصل</label>
-                <input type="text" id="sectionInput" placeholder="مثال: فصل 1">
-              </div>
-            </div>
-            <button type="submit" class="save-profile-btn" id="saveProfileBtn">💾 حفظ البيانات</button>
-            <div class="profile-status" id="profileStatus"></div>
-          </form>
-
-          <button type="button" class="logout-item" id="logoutBtn" role="menuitem">🚪 تسجيل خروج</button>
-        </div>
         <input type="file" id="avatarFileInput" accept="image/*" style="display:none">
       `;
-      navIn.prepend(accountWrap);
+      mountTarget.appendChild(accountWrap);
     }
 
-    if (document.body && !document.getElementById("explorerProgressModal")) {
-      const modalEl = document.createElement("div");
-      modalEl.className = "progress-modal-ov";
-      modalEl.id = "explorerProgressModal";
-      modalEl.setAttribute("role", "dialog");
-      modalEl.setAttribute("aria-modal", "true");
-      modalEl.setAttribute("aria-label", "تفاصيل تقدم الأنشطة");
-      modalEl.innerHTML = `
-        <div class="progress-modal-box" id="explorerProgressModalBox">
-          <div class="progress-modal-head">
-            <h3>📋 تفاصيل الأنشطة والنتائج</h3>
-            <button type="button" class="progress-modal-close" id="closeProgressModalBtn" aria-label="إغلاق">&times;</button>
-          </div>
-          <div class="progress-summary-grid" id="progressSummaryGrid"></div>
-          <div class="progress-filters" id="progressFilters">
-            <button type="button" class="progress-filter-btn active" data-sec="الكل">الكل</button>
-            <button type="button" class="progress-filter-btn" data-sec="الجغرافيا">الجغرافيا</button>
-            <button type="button" class="progress-filter-btn" data-sec="التاريخ">التاريخ</button>
-            <button type="button" class="progress-filter-btn" data-sec="أخرى">أخرى</button>
-          </div>
-          <div class="progress-records-list" id="progressRecordsList"></div>
-        </div>
-      `;
-      document.body.appendChild(modalEl);
-    }
-
-    bindAccountEvents();
-    window.__setExplorerAccountUI(savedName, savedPhoto, savedProfile);
-    if (window.__explorerProgress) {
-      renderProgressUI(window.__explorerProgress);
-    } else if (typeof window.getExplorerProgress === "function") {
-      renderProgressUI(window.getExplorerProgress());
-    }
-    return true;
-  }
-
-  if (!ensureAccountDOM()) {
-    document.addEventListener("DOMContentLoaded", ensureAccountDOM);
-    const observer = new MutationObserver(() => {
-      if (ensureAccountDOM()) observer.disconnect();
-    });
-    observer.observe(document.documentElement, { childList: true, subtree: true });
-  }
-
-  document.addEventListener("explorer:progress-updated", function (ev) {
-    renderProgressUI(ev.detail || {});
-  });
-
-  import(`${rootPrefix}firebase-config.js`)
-    .then(async (cfg) => {
-      const { auth, db } = cfg;
-      const [{ onAuthStateChanged, signOut }, { doc, getDoc, setDoc }] = await Promise.all([
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"),
-        import("https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js")
-      ]);
-
-      const LOGIN_PAGE = `${rootPrefix}index.html`;
-      let currentUser = null;
-
-      function persistProfileCache(uid, profileObj) {
-        const serialized = JSON.stringify(profileObj);
-        try {
-          localStorage.setItem("explorerStudentProfile_" + uid, serialized);
-          localStorage.setItem("explorerStudentProfile", serialized);
-          sessionStorage.setItem("explorerStudentProfile", serialized);
-          if (profileObj.nameAr) {
-            localStorage.setItem("explorerUserName", profileObj.nameAr);
-            sessionStorage.setItem("explorerUserName", profileObj.nameAr);
-          }
-        } catch (e) {}
-      }
-
-      async function loadUserProfileFromFirestore(user) {
-        ensureAccountDOM();
-        const uid = user.uid;
-        window.__explorerUid = uid;
-        const fallbackName = user.displayName || user.email || "";
-
-        let cachedPhoto = "";
-        let cachedProfile = null;
-        try {
-          cachedPhoto =
-            localStorage.getItem("explorerUserPhoto_" + uid) ||
-            localStorage.getItem("explorerUserPhoto") ||
-            sessionStorage.getItem("explorerUserPhoto") ||
-            "";
-          const rawProfile =
-            localStorage.getItem("explorerStudentProfile_" + uid) ||
-            localStorage.getItem("explorerStudentProfile") ||
-            sessionStorage.getItem("explorerStudentProfile");
-          if (rawProfile) cachedProfile = JSON.parse(rawProfile);
-        } catch (e) {}
-
-        let resolvedPhoto = cachedPhoto || user.photoURL || "";
-        let resolvedProfile = {
-          nameAr: cachedProfile?.nameAr ?? user.displayName ?? "",
-          nameEn: cachedProfile?.nameEn ?? "",
-          grade: cachedProfile?.grade ?? "",
-          semester: cachedProfile?.semester ?? "",
-          section: cachedProfile?.section ?? ""
-        };
-
-        window.__setExplorerAccountUI(
-          resolvedProfile.nameAr || fallbackName,
-          resolvedPhoto,
-          resolvedProfile
-        );
-
-        try {
-          const snap = await getDoc(doc(db, "users", uid));
-          if (snap.exists()) {
-            const data = snap.data() || {};
-            if (data.photoData || data.photoURL || data.photo) {
-              resolvedPhoto = data.photoData || data.photoURL || data.photo;
-              try {
-                localStorage.setItem("explorerUserPhoto_" + uid, resolvedPhoto);
-                localStorage.setItem("explorerUserPhoto", resolvedPhoto);
-                sessionStorage.setItem("explorerUserPhoto", resolvedPhoto);
-              } catch (e) {}
-            }
-            resolvedProfile = {
-              nameAr: data.nameAr ?? data.name ?? data.displayName ?? resolvedProfile.nameAr ?? "",
-              nameEn: data.nameEn ?? resolvedProfile.nameEn ?? "",
-              grade: data.grade ?? resolvedProfile.grade ?? "",
-              semester: data.semester ?? resolvedProfile.semester ?? "",
-              section: data.section ?? resolvedProfile.section ?? ""
-            };
-            persistProfileCache(uid, resolvedProfile);
-
-            if (data.progress) {
-              renderProgressUI(data.progress);
-            }
-
-            window.__setExplorerAccountUI(
-              resolvedProfile.nameAr || fallbackName,
-              resolvedPhoto,
-              resolvedProfile
-            );
-          }
-        } catch (err) {
-          const statusEl = document.getElementById("profileStatus");
-          if (statusEl) statusEl.textContent = "⚠️ تعذر قراءة البيانات من السحابة";
-        }
-      }
-
-      onAuthStateChanged(auth, (user) => {
-        if (!user) return;
-        currentUser = user;
-        const name = user.displayName || user.email || "";
-        if (name) {
-          try {
-            localStorage.setItem("explorerUserName", name);
-            sessionStorage.setItem("explorerUserName", name);
-          } catch (e) {}
-        }
-        loadUserProfileFromFirestore(user);
-      });
-
-      document.addEventListener("explorer:avatar-selected", async (e) => {
-        const dataUrl = e.detail && e.detail.dataUrl ? e.detail.dataUrl : "";
-        if (!dataUrl || !currentUser) return;
-        const statusEl = document.getElementById("profileStatus");
-        try {
-          localStorage.setItem("explorerUserPhoto_" + currentUser.uid, dataUrl);
-          await setDoc(
-            doc(db, "users", currentUser.uid),
-            { photoData: dataUrl, updatedAt: Date.now() },
-            { merge: true }
-          );
-          if (statusEl) {
-            statusEl.textContent = "✅ تم حفظ الصورة";
-            setTimeout(() => { statusEl.textContent = ""; }, 2500);
-          }
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "⚠️ تعذر حفظ الصورة";
-        }
-      });
-
-      document.addEventListener("submit", async (e) => {
-        if (!e.target || e.target.id !== "studentProfileForm") return;
-        e.preventDefault();
-        e.stopPropagation();
-        const statusEl = document.getElementById("profileStatus");
-        const saveBtn = document.getElementById("saveProfileBtn");
-        if (!currentUser) {
-          if (statusEl) statusEl.textContent = "⚠️ جارٍ التحقق من الحساب...";
-          return;
-        }
-
-        const payload = {
-          nameAr: (document.getElementById("nameArInput")?.value || "").trim(),
-          nameEn: (document.getElementById("nameEnInput")?.value || "").trim(),
-          grade: (document.getElementById("gradeInput")?.value || "").trim(),
-          semester: (document.getElementById("semesterInput")?.value || "").trim(),
-          section: (document.getElementById("sectionInput")?.value || "").trim(),
-          updatedAt: Date.now()
-        };
-
-        if (saveBtn) {
-          saveBtn.disabled = true;
-          saveBtn.textContent = "جاري الحفظ...";
-        }
-        if (statusEl) statusEl.textContent = "";
-
-        try {
-          await setDoc(doc(db, "users", currentUser.uid), payload, { merge: true });
-          persistProfileCache(currentUser.uid, payload);
-
-          window.__setExplorerAccountUI(
-            payload.nameAr || currentUser.displayName || currentUser.email || "",
-            "",
-            payload
-          );
-          if (statusEl) {
-            statusEl.textContent = "✅ تم حفظ البيانات بنجاح";
-            setTimeout(() => { statusEl.textContent = ""; }, 3000);
-          }
-        } catch (err) {
-          if (statusEl) statusEl.textContent = "⚠️ حدث خطأ أثناء الحفظ";
-        } finally {
-          if (saveBtn) {
-            saveBtn.disabled = false;
-            saveBtn.textContent = "💾 حفظ البيانات";
-          }
-        }
-      });
-
-      document.addEventListener("click", async function (e) {
-        const logoutBtn = e.target.closest("#logoutBtn");
-        if (!logoutBtn) return;
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        try {
-          await signOut(auth);
-        } catch (err) {}
-        try {
-          sessionStorage.removeItem("explorerSessionVerified");
-          sessionStorage.removeItem("explorerUserName");
-          sessionStorage.removeItem("explorerUserPhoto");
-          sessionStorage.removeItem("explorerStudentProfile");
-          localStorage.removeItem("explorerUserName");
-          localStorage.removeItem("explorerUserPhoto");
-          localStorage.removeItem("explorerStudentProfile");
-        } catch (err) {}
-        window.location.replace(LOGIN_PAGE);
-      });
-    })
-    .catch(() => {
-      const statusEl = document.getElementById("profileStatus");
-      if (statusEl) statusEl.textContent = "⚠️ تعذر ربط Firebase بالصفحة";
-    });
-})();
+    if (document.body && !document.getElementById("accountMenu")) {
+      const menuEl = document.createElement("div");
+      menuEl.className = "account-menu";
+      menuEl.id = "
