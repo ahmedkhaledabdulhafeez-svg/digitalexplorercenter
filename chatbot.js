@@ -2,7 +2,7 @@
   function initExplorerChatbot() {
     if (document.getElementById('de-bot-btn')) return;
 
-    const PROXY_URL = 'https://script.google.com/macros/s/AKfycbwZ-TAHhn5P8V3daK2A12Pic30SCZnVJ6jpdr4XGCUSAIF7k8PigBmjVoVRxrExeig/exec';
+    const PROXY_URL = '/api/chat';
 
     const systemInstruction = `
       أنت "المستكشف الذكي"، المساعد التعليمي الافتراضي لمنصة "مركز المستكشف الرقمي" المخصصة لمادة الدراسات الاجتماعية للصف الثالث الإعدادي في مصر (إعداد طلاب الفرقة الرابعة بقسم تكنولوجيا التعليم - جامعة أسوان).
@@ -192,7 +192,6 @@
       .de-close { background: none; border: none; color: #f3dcb8; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; font-family: local, sans-serif; }
       .de-close:hover { color: #f0b44c; }
 
-      /* إخفاء شريط التمرير مع إبقاء التحريك بالماوس واللمس والبكرة شغالاً */
       .de-msgs {
         flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
         scrollbar-width: none; -ms-overflow-style: none;
@@ -373,35 +372,26 @@
       return d;
     }
 
-    function callProxyJsonp(params = {}, timeoutMs = 45000) {
-      return new Promise((resolve, reject) => {
-        const cbName = `deProxyCb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-        const script = document.createElement('script');
-        const timer = setTimeout(() => {
-          cleanup();
-          reject(new Error('انتهت مهلة الاتصال بالخادم'));
-        }, timeoutMs);
-
-        function cleanup() {
-          clearTimeout(timer);
-          try { delete window[cbName]; } catch (e) {}
-          if (script.parentNode) script.parentNode.removeChild(script);
+    async function callProxy(payload, timeoutMs = 45000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(PROXY_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
+          body: JSON.stringify(payload)
+        });
+        clearTimeout(timer);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error((data && data.error) || ('HTTP ' + res.status));
         }
-
-        window[cbName] = (data) => {
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          cleanup();
-          reject(new Error('تعذر تحميل استجابة الخادم'));
-        };
-
-        const qs = new URLSearchParams({ ...params, callback: cbName });
-        script.src = `${PROXY_URL}${PROXY_URL.includes('?') ? '&' : '?'}${qs.toString()}`;
-        document.head.appendChild(script);
-      });
+        return data;
+      } catch (err) {
+        clearTimeout(timer);
+        throw err;
+      }
     }
 
     async function askBot(userText) {
@@ -430,10 +420,10 @@
       sendBtn.disabled = true;
 
       try {
-        const data = await callProxyJsonp({
+        const data = await callProxy({
           mode: 'chat',
           systemPrompt: systemInstruction,
-          history: JSON.stringify(chatHistory.slice(-7, -1)),
+          history: chatHistory.slice(-7, -1),
           message: userText
         }, 25000);
 
@@ -469,7 +459,7 @@
       const cacheKey = `${characterName}::${voiceName}::${question}`;
       if (characterCache.has(cacheKey)) return characterCache.get(cacheKey);
 
-      const data = await callProxyJsonp({
+      const data = await callProxy({
         mode: 'character',
         characterName,
         personaPrompt,
@@ -503,7 +493,6 @@
       handleAsk(val);
     };
 
-    // تحويل عجلة الماوس أفقياً بسهولة داخل شريط الأسئلة السريعة مع إخفاء السلايدر
     chipsContainer.addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         chipsContainer.scrollLeft += e.deltaY;
