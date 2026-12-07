@@ -2,6 +2,9 @@
   if (window.__explorerActivityHookInitialized) return;
   window.__explorerActivityHookInitialized = true;
 
+  const TOTAL_ACTIVITIES = 22;
+  window.EXPLORER_TOTAL_ACTIVITIES = TOTAL_ACTIVITIES;
+
   function detectSection() {
     const path = decodeURIComponent(window.location.pathname || "");
     if (path.includes("الجغرافيا") || path.includes("geo") || path.includes("الخرائط")) {
@@ -37,12 +40,67 @@
     return cleaned || "lesson";
   }
 
-  function pushCompletion(activityId, payload) {
-    const fn = window.completeExplorerActivity || window.markActivityCompleted;
-    if (typeof fn === "function") {
-      return fn(activityId, payload);
+  function getCompletedIds() {
+    const tracker = window.progressTracker || window.explorerProgress;
+    if (tracker && Array.isArray(tracker.completed)) {
+      return tracker.completed;
     }
-    return null;
+    if (tracker && tracker.completed instanceof Set) {
+      return Array.from(tracker.completed);
+    }
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i) || "";
+        if (key.includes("progress") || key.includes("explorer") || key.includes("activity")) {
+          const parsed = JSON.parse(localStorage.getItem(key) || "null");
+          if (Array.isArray(parsed)) return parsed;
+          if (parsed && Array.isArray(parsed.completed)) return parsed.completed;
+          if (parsed && Array.isArray(parsed.activities)) return parsed.activities;
+        }
+      }
+    } catch (e) {}
+    return [];
+  }
+
+  function computeProgressSummary() {
+    const completedCount = Math.min(TOTAL_ACTIVITIES, getCompletedIds().length);
+    const percentage = Math.round((completedCount / TOTAL_ACTIVITIES) * 100);
+    return {
+      completed: completedCount,
+      total: TOTAL_ACTIVITIES,
+      percentage
+    };
+  }
+
+  window.getExplorerProgressSummary = computeProgressSummary;
+
+  function pushCompletion(activityId, payload) {
+    const summary = computeProgressSummary();
+    const enrichedPayload = Object.assign(
+      {
+        totalActivities: TOTAL_ACTIVITIES,
+        progressTotal: TOTAL_ACTIVITIES,
+        progressCompleted: summary.completed,
+        progressPercentage: summary.percentage
+      },
+      payload || {}
+    );
+
+    const fn = window.completeExplorerActivity || window.markActivityCompleted;
+    let res = null;
+    if (typeof fn === "function") {
+      res = fn(activityId, enrichedPayload);
+    }
+    window.dispatchEvent(
+      new CustomEvent("explorer:progress-updated", {
+        detail: {
+          activityId,
+          payload: enrichedPayload,
+          summary: computeProgressSummary()
+        }
+      })
+    );
+    return res;
   }
 
   /* 1) نشاط الترتيب (#act1 / #chk1) */
@@ -278,6 +336,59 @@
     });
   }
 
+  /* 6) سلايدر الشخصيات المعاصرة (#charactersTrack) وحساب التقدم على أساس 22 */
+  function bindCharacterSlider(slug) {
+    const track = document.getElementById("charactersTrack");
+    if (!track) return;
+
+    const charHeading = (document.querySelector("#stage-section h2")?.textContent || detectLessonTitle()).trim();
+    const viewedCards = new Set();
+    let sliderRecorded = false;
+
+    function checkSliderProgress() {
+      const cards = Array.from(track.querySelectorAll(".char-card"));
+      if (!cards.length) return;
+
+      const trackRect = track.getBoundingClientRect();
+      cards.forEach((card, index) => {
+        const r = card.getBoundingClientRect();
+        const visible = r.right > trackRect.left + 20 && r.left < trackRect.right - 20;
+        if (visible) {
+          const name = (card.querySelector("h3")?.textContent || `شخصية ${index + 1}`).trim();
+          viewedCards.add(name);
+        }
+      });
+
+      if (viewedCards.size >= Math.min(2, cards.length) && !sliderRecorded) {
+        sliderRecorded = true;
+        const exploredList = Array.from(viewedCards);
+        pushCompletion(`${slug}-characters-slider`, {
+          title: `استعراض شخصيات العصر: ${charHeading}`,
+          section: "التاريخ",
+          lesson: `محاكاة شخصية ${charHeading}`,
+          score: exploredList.length,
+          maxScore: cards.length,
+          answers: exploredList.map((name) => ({
+            question: `شخصية معاصرة: ${name}`,
+            chosen: "تم الاطلاع",
+            correct: true
+          }))
+        });
+      }
+    }
+
+    track.addEventListener("scroll", checkSliderProgress, { passive: true });
+    document.querySelectorAll("#characters-section .snav-btn").forEach((btn) => {
+      btn.addEventListener("click", function () {
+        setTimeout(checkSliderProgress, 350);
+      });
+    });
+
+    const observer = new MutationObserver(checkSliderProgress);
+    observer.observe(track, { childList: true });
+    setTimeout(checkSliderProgress, 200);
+  }
+
   window.recordCharacterCheck = function (charSlug, characterName, answers) {
     const safeSlug = String(charSlug || "character").trim();
     const safeName = String(characterName || "شخصية تاريخية").trim();
@@ -304,6 +415,7 @@
     bindLessonExam(slug, section, lesson);
     bindMapChallenge(slug, section);
     bindCharacterQuiz(slug);
+    bindCharacterSlider(slug);
   }
 
   if (document.readyState === "loading") {
