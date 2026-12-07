@@ -1,5 +1,4 @@
 (function () {
-  // 1. حقن خطوط Google Fonts (Cairo + Tajawal + Reem Kufi) تلقائياً
   if (!document.querySelector('link[data-explorer-fonts]')) {
     const pre1 = document.createElement('link');
     pre1.rel = 'preconnect';
@@ -21,7 +20,6 @@
     document.head.appendChild(fontLink);
   }
 
-  // 2. حقن قواعد توحيد الخطوط على مستوى الصفحة بالكامل
   const style = document.createElement('style');
   style.setAttribute('data-explorer-font-rules', 'true');
   style.textContent = `
@@ -38,6 +36,17 @@
     #auth-preloader .loader-title {
       font-family: 'Cairo', sans-serif !important;
       font-weight: 800 !important;
+    }
+
+    /* توحيد سطري عنوان الهيرو (اكتشف العالم / عبر المكان والزمان!) في الخط والحجم واللون */
+    .hero h1, .hero-title,
+    .hero h1 *, .hero-title * {
+      font-family: 'Cairo', sans-serif !important;
+      font-size: inherit !important;
+      font-weight: 800 !important;
+      line-height: 1.35 !important;
+      color: inherit !important;
+      -webkit-text-fill-color: inherit !important;
     }
 
     /* استثناء اسم الجامعة وعناوين تقسيم الإشراف والإعداد لتبقى بـ Reem Kufi */
