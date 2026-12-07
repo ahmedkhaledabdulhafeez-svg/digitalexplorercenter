@@ -130,6 +130,81 @@
       text-align: center;
     }
 
+    /* قسم التقدم الدراسي داخل إعدادات الحساب */
+    .account-progress-box {
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(0, 0, 0, .25);
+      border: 1px solid rgba(240, 180, 76, .28);
+      margin-bottom: 10px;
+    }
+    .account-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .account-progress-title {
+      font-size: .8rem;
+      font-weight: 800;
+      color: var(--sand, #f3dcb8);
+    }
+    .account-progress-percent {
+      font-size: .88rem;
+      font-weight: 800;
+      color: var(--gold, #f0b44c);
+    }
+    .account-progress-bar {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .1);
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .account-progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--copper, #c8825a), var(--gold, #f0b44c));
+      transition: width .35s ease;
+    }
+    .account-progress-meta {
+      font-size: .74rem;
+      font-weight: 700;
+      color: var(--mute, #c9ae94);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .account-progress-list {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed rgba(224, 160, 110, .18);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      max-height: 92px;
+      overflow-y: auto;
+    }
+    .account-progress-item {
+      font-size: .73rem;
+      color: var(--text, #f6e8d4);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: rgba(255, 255, 255, .03);
+      padding: 4px 7px;
+      border-radius: 8px;
+    }
+    .account-progress-item span:last-child {
+      color: var(--gold, #f0b44c);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
     .menu-action-item {
       width: 100%;
       display: flex;
@@ -308,6 +383,21 @@
           <div class="account-menu-name" id="accountMenuName">الحساب</div>
         </div>
 
+        <div class="account-progress-box" id="accountProgressBox">
+          <div class="account-progress-top">
+            <span class="account-progress-title">📊 تقدمك في المنصة</span>
+            <span class="account-progress-percent" id="accountProgressPercent">0%</span>
+          </div>
+          <div class="account-progress-bar">
+            <div class="account-progress-fill" id="accountProgressFill"></div>
+          </div>
+          <div class="account-progress-meta">
+            <span id="accountProgressCount">0 / 0 نشاط مكتمل</span>
+            <span id="accountProgressBadge">بداية الرحلة</span>
+          </div>
+          <div class="account-progress-list" id="accountProgressList"></div>
+        </div>
+
         <button type="button" class="menu-action-item" id="uploadPhotoBtn" role="menuitem">🖼️ إضافة صورة</button>
 
         <form class="student-form" id="studentProfileForm">
@@ -345,6 +435,53 @@
   }
 
   ensureAccountDOM();
+
+  function renderProgressUI(progressData) {
+    const pctEl = document.getElementById("accountProgressPercent");
+    const fillEl = document.getElementById("accountProgressFill");
+    const countEl = document.getElementById("accountProgressCount");
+    const badgeEl = document.getElementById("accountProgressBadge");
+    const listEl = document.getElementById("accountProgressList");
+    if (!pctEl || !fillEl || !countEl || !badgeEl || !listEl) return;
+
+    const completedIds = Array.isArray(progressData?.completedIds) ? progressData.completedIds : [];
+    const total = Math.max(1, Number(progressData?.totalActivities) || 12);
+    const done = Math.min(total, completedIds.length);
+    const pct = typeof progressData?.percentage === "number"
+      ? Math.max(0, Math.min(100, progressData.percentage))
+      : Math.round((done / total) * 100);
+
+    pctEl.textContent = pct + "%";
+    fillEl.style.width = pct + "%";
+    countEl.textContent = done + " / " + total + " نشاط مكتمل";
+
+    if (pct === 100) badgeEl.textContent = "🏆 أتممت المنصة";
+    else if (pct >= 60) badgeEl.textContent = "⭐ متفوق";
+    else if (pct >= 25) badgeEl.textContent = "🚀 في تقدم";
+    else badgeEl.textContent = "🌱 بداية الرحلة";
+
+    const details = progressData?.completedDetails || {};
+    const items = completedIds.slice(-4).reverse().map((id) => {
+      const info = details[id] || {};
+      const label = (info.title || id).replace(/</g, "&lt;");
+      const section = (info.section || "").replace(/</g, "&lt;");
+      return `<div class="account-progress-item"><span>✔ ${label}</span><span>${section}</span></div>`;
+    });
+
+    listEl.innerHTML = items.length
+      ? items.join("")
+      : `<div class="account-progress-item"><span>لم يتم اجتياز أنشطة بعد</span><span>0%</span></div>`;
+  }
+
+  document.addEventListener("explorer:progress-updated", function (ev) {
+    renderProgressUI(ev.detail || {});
+  });
+
+  if (window.__explorerProgress) {
+    renderProgressUI(window.__explorerProgress);
+  } else if (typeof window.getExplorerProgress === "function") {
+    renderProgressUI(window.getExplorerProgress());
+  }
 
   let savedName = "";
   let savedPhoto = "";
@@ -460,7 +597,12 @@
     menu.classList.toggle("open", open);
     trigger.setAttribute("aria-expanded", open ? "true" : "false");
     document.body.classList.remove("menu-lock");
-    if (open) positionMenu();
+    if (open) {
+      positionMenu();
+      if (typeof window.getExplorerProgress === "function") {
+        renderProgressUI(window.getExplorerProgress());
+      }
+    }
   }
 
   if (trigger && menu) {
@@ -635,6 +777,10 @@
               section: data.section ?? resolvedProfile.section ?? ""
             };
             persistProfileCache(uid, resolvedProfile);
+
+            if (data.progress) {
+              renderProgressUI(data.progress);
+            }
 
             if (window.__setExplorerAccountUI) {
               window.__setExplorerAccountUI(
