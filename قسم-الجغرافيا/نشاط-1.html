@@ -42,23 +42,26 @@
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .country-path { transition: fill 0.15s ease, stroke 0.15s ease; }
 
-    /* وضع أيقونة الحساب تحت شعار جامعة أسوان على اليمين وتزييح شارة التحدي شمالاً قليلاً */
+    /* تحريك أيقونة الحساب لتكون تحت لوجو جامعة أسوان و«تحدي الخريطة» بجانبها شمالاً على نفس السطر */
     header nav > div {
-      justify-content: flex-start !important;
-      gap: 12px !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      flex-wrap: nowrap !important;
+      gap: 10px !important;
     }
     header nav .nav-account {
+      order: -2 !important;
+      margin-inline-end: 0 !important;
+    }
+    header nav > div > div:first-of-type:not(.nav-account) {
       order: -1 !important;
-      margin-inline-end: 2px !important;
+      margin-inline-start: 8px !important;
+      margin-inline-end: auto !important;
     }
-    header nav > div > :not(.nav-account) {
+    header nav > div > div:last-child:not(.nav-account) {
       order: 1 !important;
-    }
-    header nav > div > :not(.nav-account):first-of-type {
-      margin-inline-start: 4px !important;
-    }
-    header nav > div > :last-child:not(.nav-account) {
-      margin-inline-start: auto !important;
+      margin-inline-start: 0 !important;
     }
 
     .explorer-frame {
