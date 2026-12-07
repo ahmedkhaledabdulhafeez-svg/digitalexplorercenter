@@ -7,10 +7,9 @@
   let firestoreDb = null;
   let firestoreModule = null;
 
-  // حالة التقدم الافتراضية في الذاكرة
   let state = {
     completedIds: [],
-    completedDetails: {}, // { [activityId]: { title, section, score, completedAt } }
+    completedDetails: {}, // { [activityId]: { id, title, section, lesson, score, maxScore, answers, completedAt, lastAttemptAt } }
     totalActivities: DEFAULT_TOTAL_ACTIVITIES,
     percentage: 0,
     updatedAt: null
@@ -111,7 +110,6 @@
         const remoteIds = Array.isArray(remote.completedIds) ? remote.completedIds : [];
         const localIds = localCached && Array.isArray(localCached.completedIds) ? localCached.completedIds : [];
 
-        // دمج الأنشطة المنجزة محلياً وعن بُعد بدون تكرار
         state.completedIds = Array.from(new Set([...remoteIds, ...localIds]));
         state.completedDetails = Object.assign(
           {},
@@ -130,7 +128,6 @@
         saveLocalCache(uid);
         emitProgressEvent();
 
-        // لو كان هناك أنشطة جديدة محلياً غير موجودة في Firestore نرفعها
         if (localIds.some((id) => !remoteIds.includes(id))) {
           await syncToFirestore(uid);
         }
@@ -151,7 +148,19 @@
     }
   }
 
-  // تسجيل اجتياز نشاط أو اختبار
+  /*
+    مثال للاستدعاء في أي صفحة نشاط:
+    window.completeExplorerActivity("geo-lesson1-act1", {
+      title: "نشاط قارات العالم",
+      section: "الجغرافيا",
+      lesson: "الدرس الأول: قارات العالم",
+      score: 9,
+      maxScore: 10,
+      answers: [
+        { question: "أكبر قارات العالم؟", chosen: "آسيا", correct: true }
+      ]
+    });
+  */
   async function completeActivity(activityId, meta = {}) {
     const cleanId = String(activityId || "").trim();
     if (!cleanId) return emitProgressEvent();
@@ -165,18 +174,18 @@
       state.completedIds.push(cleanId);
     }
 
-    state.completedDetails[cleanId] = Object.assign(
-      {},
-      state.completedDetails[cleanId] || {},
-      {
-        id: cleanId,
-        title: meta.title || cleanId,
-        section: meta.section || "عام",
-        score: typeof meta.score !== "undefined" ? meta.score : (state.completedDetails[cleanId]?.score ?? null),
-        completedAt: state.completedDetails[cleanId]?.completedAt || new Date().toISOString(),
-        lastAttemptAt: new Date().toISOString()
-      }
-    );
+    const prev = state.completedDetails[cleanId] || {};
+    state.completedDetails[cleanId] = Object.assign({}, prev, {
+      id: cleanId,
+      title: meta.title || prev.title || cleanId,
+      section: meta.section || prev.section || "عام",
+      lesson: meta.lesson || prev.lesson || "",
+      score: typeof meta.score !== "undefined" ? meta.score : (prev.score ?? null),
+      maxScore: typeof meta.maxScore !== "undefined" ? meta.maxScore : (prev.maxScore ?? null),
+      answers: Array.isArray(meta.answers) ? meta.answers : (prev.answers || []),
+      completedAt: prev.completedAt || new Date().toISOString(),
+      lastAttemptAt: new Date().toISOString()
+    });
     state.updatedAt = new Date().toISOString();
 
     const snapshot = emitProgressEvent();
@@ -205,7 +214,6 @@
   window.setExplorerTotalActivities = setTotalActivities;
   window.getExplorerProgress = getProgress;
 
-  // ربط تلقائي بـ Firebase Auth و Firestore
   (async function initFirebaseProgress() {
     try {
       const configPath = window.location.pathname.split("/").length > 2 ? "../firebase-config.js" : "./firebase-config.js";
