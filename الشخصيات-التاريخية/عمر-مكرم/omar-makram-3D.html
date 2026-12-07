@@ -56,45 +56,35 @@ header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-f
 .brand b{font-family:'Reem Kufi',sans-serif;font-size:1.25rem;color:var(--sand);display:block;line-height:1.4}
 .brand small{color:var(--gold);font-weight:600;font-size:.8rem}
 nav{background:var(--bg2);border-bottom:1px solid var(--line)}
-nav .in{position:relative;max-width:1240px;margin:auto;min-height:44px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;padding:6px 20px}
-.nav-left{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;z-index:2}
-.nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
-.nav-badge{white-space:nowrap;padding:5px 18px;border-radius:14px;font-size:.86rem;font-weight:700;background:var(--copper);color:#2a150b}
-#navAccountHost{display:inline-flex;align-items:center;gap:8px;min-height:32px}
+nav .in{position:relative;max-width:1240px;margin:auto;min-height:44px;display:flex;align-items:center;justify-content:center;padding:6px 20px}
+.nav-badge{
+  position:absolute;
+  left:50%;
+  top:50%;
+  transform:translate(-50%,-50%);
+  white-space:nowrap;
+  padding:5px 18px;
+  border-radius:14px;
+  font-size:.86rem;
+  font-weight:700;
+  background:var(--copper);
+  color:#2a150b;
+}
 
 @media(max-width:768px){
   nav .in{
-    position:relative;
     min-height:44px;
     padding:6px 14px;
-    justify-content:flex-end;
-    align-items:center;
-    flex-wrap:nowrap;
-    gap:8px;
   }
-  .nav-left{
+  .nav-badge{
     position:absolute;
     left:50%;
     top:50%;
     transform:translate(-50%,-50%);
-    order:unset;
-    width:auto;
-    justify-content:center;
-    max-width:calc(100% - 96px);
-  }
-  .nav-right{
-    order:unset;
-    gap:0;
-    flex-wrap:nowrap;
-  }
-  .nav-badge{
     padding:4px 12px;
     border-radius:12px;
     font-size:.76rem;
     line-height:1.35;
-  }
-  #navAccountHost{
-    min-height:0;
   }
 }
 
@@ -308,13 +298,7 @@ footer{background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);
   </div>
   <nav>
     <div class="in" id="navTrack">
-      <div class="nav-left">
-        <span class="nav-badge">شخصية عمر مكرم 3D</span>
-      </div>
-
-      <div class="nav-right">
-        <div id="navAccountHost"></div>
-      </div>
+      <span class="nav-badge">شخصية عمر مكرم 3D</span>
     </div>
   </nav>
 </header>
@@ -1219,28 +1203,7 @@ function renderQuiz() {
   });
 }
 
-function mountNavAccount() {
-  const host = document.getElementById('navAccountHost');
-  if (!host) return;
-  const move = () => {
-    const els = Array.from(document.querySelectorAll('[data-account-ui], #account-ui, #accountMenu, #accountBtn, .account-btn, .user-account, [class*="account-"]'))
-      .filter(el => !host.contains(el) && !el.closest('header') && el.offsetParent !== null);
-    els.forEach(el => {
-      el.style.position = 'static';
-      el.style.inset = 'auto';
-      el.style.transform = 'none';
-      el.style.margin = '0';
-      host.appendChild(el);
-    });
-  };
-  move();
-  const obs = new MutationObserver(move);
-  obs.observe(document.body, { childList: true, subtree: true });
-  setTimeout(() => obs.disconnect(), 8000);
-}
-
 window.addEventListener('DOMContentLoaded', () => {
-  mountNavAccount();
   renderDialogues();
   renderSupportingCharacters();
   renderQuiz();
