@@ -1,6 +1,9 @@
 (function () {
-  // عدّل الرقم ده لإجمالي عدد الأنشطة والاختبارات في المنصة بالكامل
-  const DEFAULT_TOTAL_ACTIVITIES = 12;
+  // إجمالي عدد الأنشطة والاختبارات في المنصة بالكامل
+  const DEFAULT_TOTAL_ACTIVITIES =
+    typeof window.EXPLORER_TOTAL_ACTIVITIES === "number" && window.EXPLORER_TOTAL_ACTIVITIES > 0
+      ? window.EXPLORER_TOTAL_ACTIVITIES
+      : 22;
 
   const STORAGE_PREFIX = "explorer_progress_v1_";
   let currentUid = null;
@@ -15,8 +18,15 @@
     updatedAt: null
   };
 
+  function resolveTotalActivities(candidate) {
+    const num = Number(candidate);
+    if (!Number.isFinite(num) || num <= 0) return DEFAULT_TOTAL_ACTIVITIES;
+    // إذا كان الرقم المخزن 12 أو أقل من الإجمالي المعتمد، نرفع إلى الإجمالي المعتمد (22)
+    return num < DEFAULT_TOTAL_ACTIVITIES ? DEFAULT_TOTAL_ACTIVITIES : num;
+  }
+
   function computePercentage(completedCount, totalCount) {
-    const safeTotal = Math.max(1, Number(totalCount) || DEFAULT_TOTAL_ACTIVITIES);
+    const safeTotal = Math.max(1, resolveTotalActivities(totalCount));
     const safeDone = Math.min(safeTotal, Math.max(0, Number(completedCount) || 0));
     return Math.round((safeDone / safeTotal) * 100);
   }
@@ -26,7 +36,7 @@
     state.completedIds = uniqueIds;
     state.totalActivities = Math.max(
       DEFAULT_TOTAL_ACTIVITIES,
-      Number(state.totalActivities) || DEFAULT_TOTAL_ACTIVITIES,
+      resolveTotalActivities(state.totalActivities),
       uniqueIds.length
     );
     state.percentage = computePercentage(uniqueIds.length, state.totalActivities);
@@ -39,6 +49,7 @@
   function saveLocalCache(uid) {
     if (!uid) return;
     try {
+      recalculateState();
       localStorage.setItem(getStorageKey(uid), JSON.stringify(state));
     } catch (_) {}
   }
@@ -118,8 +129,8 @@
         );
         state.totalActivities = Math.max(
           DEFAULT_TOTAL_ACTIVITIES,
-          Number(remote.totalActivities) || 0,
-          (localCached && Number(localCached.totalActivities)) || 0,
+          resolveTotalActivities(remote.totalActivities),
+          localCached ? resolveTotalActivities(localCached.totalActivities) : DEFAULT_TOTAL_ACTIVITIES,
           state.completedIds.length
         );
         state.updatedAt = remote.updatedAt || (localCached && localCached.updatedAt) || new Date().toISOString();
@@ -128,7 +139,11 @@
         saveLocalCache(uid);
         emitProgressEvent();
 
-        if (localIds.some((id) => !remoteIds.includes(id))) {
+        const hadOldTotal =
+          (Number(remote.totalActivities) > 0 && Number(remote.totalActivities) < DEFAULT_TOTAL_ACTIVITIES) ||
+          (localCached && Number(localCached.totalActivities) > 0 && Number(localCached.totalActivities) < DEFAULT_TOTAL_ACTIVITIES);
+
+        if (localIds.some((id) => !remoteIds.includes(id)) || hadOldTotal) {
           await syncToFirestore(uid);
         }
       } else {
@@ -136,9 +151,10 @@
         if (localCached) {
           state.completedIds = Array.isArray(localCached.completedIds) ? localCached.completedIds : [];
           state.completedDetails = localCached.completedDetails || {};
-          state.totalActivities = Number(localCached.totalActivities) || DEFAULT_TOTAL_ACTIVITIES;
+          state.totalActivities = resolveTotalActivities(localCached.totalActivities);
           state.updatedAt = localCached.updatedAt || new Date().toISOString();
           recalculateState();
+          saveLocalCache(uid);
           emitProgressEvent();
           await syncToFirestore(uid);
         }
@@ -166,7 +182,11 @@
     if (!cleanId) return emitProgressEvent();
 
     if (meta && Number(meta.totalActivities) > 0) {
-      state.totalActivities = Math.max(state.totalActivities, Number(meta.totalActivities));
+      state.totalActivities = Math.max(
+        DEFAULT_TOTAL_ACTIVITIES,
+        resolveTotalActivities(state.totalActivities),
+        Number(meta.totalActivities)
+      );
     }
 
     const isNew = !state.completedIds.includes(cleanId);
@@ -200,6 +220,7 @@
     const num = Number(total);
     if (num > 0) {
       state.totalActivities = Math.max(num, state.completedIds.length);
+      if (currentUid) saveLocalCache(currentUid);
       return emitProgressEvent();
     }
     return emitProgressEvent();
@@ -237,8 +258,10 @@
           if (cached) {
             state.completedIds = Array.isArray(cached.completedIds) ? cached.completedIds : [];
             state.completedDetails = cached.completedDetails || {};
-            state.totalActivities = Number(cached.totalActivities) || DEFAULT_TOTAL_ACTIVITIES;
+            state.totalActivities = resolveTotalActivities(cached.totalActivities);
             state.updatedAt = cached.updatedAt || null;
+            recalculateState();
+            saveLocalCache(user.uid);
             emitProgressEvent();
           }
 
