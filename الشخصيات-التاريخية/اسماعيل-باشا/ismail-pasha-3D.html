@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="../../fonts.js"></script>
 <script src="../../progress-tracker.js"></script>
-<script src="../account-ui.js"></script>
+<script src="../../account-ui.js"></script>
 <script src="../../activity-tracker-hook.js"></script>
 <script>
 if(sessionStorage.getItem("explorerSessionVerified")!=="true"){
@@ -47,19 +47,19 @@ button,input{font-family:inherit}
 .no-scrollbar{scrollbar-width:none;-ms-overflow-style:none}
 .no-scrollbar::-webkit-scrollbar{display:none}
 
-/* ===== Header ===== */
+/* ===== Header & Navbar ===== */
 header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .bar{max-width:1240px;margin:auto;padding:8px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .bar img{width:50px;height:50px;object-fit:contain;border-radius:50%;background:#fff;padding:3px}
 .brand{text-align:center}
 .brand b{font-family:'Reem Kufi',sans-serif;font-size:1.25rem;color:var(--sand);display:block;line-height:1.4}
 .brand small{color:var(--gold);font-weight:600;font-size:.8rem}
-nav{display:none;background:var(--bg2);border-bottom:1px solid var(--line)}
-nav .in{max-width:1240px;margin:auto;display:flex;justify-content:center;gap:4px;padding:0 20px}
-nav a{padding:6px 22px;margin:6px 0;border-radius:14px;font-size:.88rem;font-weight:600;color:var(--mute);transition:.25s}
-nav a:hover{color:var(--sand)}
-nav a.on{background:var(--copper);color:#2a150b}
-@media(min-width:760px){nav{display:block}}
+
+nav{background:var(--bg2);border-bottom:1px solid var(--line)}
+.nav-bar{max-width:1240px;margin:auto;padding:7px 20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.nav-side-right{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:36px}
+.nav-center-title{font-family:'Reem Kufi',sans-serif;font-size:.98rem;color:var(--sand);text-align:center;white-space:nowrap}
+.nav-side-left{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:36px}
 
 /* ===== Sub bar + back button + title ===== */
 .backrow{padding:20px 0 0;display:flex;justify-content:flex-start}
@@ -269,6 +269,13 @@ footer{background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);
     <div class="brand"><b>مركز المستكشف الرقمي</b><small>محاكاة الشخصيات — الصف الثالث الإعدادي</small></div>
     <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEzagK-_Zmqbzw25mmC78SZwqlNOLOK24tSfODSl1WydvvBxkharGt-Mmz&s=10" alt="شعار كلية التربية النوعية وقسم تكنولوجيا التعليم">
   </div>
+  <nav aria-label="شريط التنقل العلوي">
+    <div class="nav-bar">
+      <div class="nav-side-right" id="navbarAccountSlot"></div>
+      <div class="nav-center-title">شخصية إسماعيل باشا 3D</div>
+      <div class="nav-side-left"></div>
+    </div>
+  </nav>
 </header>
 
 <main class="wrap">
@@ -1206,7 +1213,42 @@ function renderQuiz() {
   });
 }
 
+function mountNavbarAccount() {
+  const slot = document.getElementById('navbarAccountSlot');
+  if (!slot) return;
+
+  const moveAccountEl = () => {
+    const candidates = [
+      document.getElementById('accountBtn'),
+      document.getElementById('account-btn'),
+      document.getElementById('userAccountBtn'),
+      document.getElementById('profileBtn'),
+      document.querySelector('[data-account-trigger]'),
+      document.querySelector('.account-btn'),
+      document.querySelector('.account-ui-btn'),
+      document.querySelector('.user-badge'),
+      document.querySelector('.profile-chip')
+    ].filter(el => el && !slot.contains(el) && !el.closest('header'));
+
+    if (candidates.length > 0) {
+      candidates.forEach(el => {
+        el.style.position = 'static';
+        el.style.inset = 'auto';
+        el.style.transform = 'none';
+        el.style.margin = '0';
+        slot.appendChild(el);
+      });
+    }
+  };
+
+  moveAccountEl();
+  const observer = new MutationObserver(moveAccountEl);
+  observer.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => observer.disconnect(), 8000);
+}
+
 window.addEventListener('DOMContentLoaded', () => {
+  mountNavbarAccount();
   renderDialogues();
   renderSupportingCharacters();
   renderQuiz();
