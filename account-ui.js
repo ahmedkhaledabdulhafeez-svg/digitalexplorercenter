@@ -23,6 +23,7 @@
   };
   let activeSectionFilter = "الكل";
   let eventsBound = false;
+  let mobileAutoScrollBound = false;
 
   if (!document.getElementById("explorer-account-ui-style")) {
     const styleEl = document.createElement("style");
@@ -45,7 +46,7 @@
         z-index: 95 !important;
         flex: 0 0 auto !important;
         flex-shrink: 0 !important;
-        margin-inline-end: auto !important;
+        margin-inline-end: 0 !important;
         display: inline-flex !important;
         align-items: center !important;
         justify-content: center !important;
@@ -58,12 +59,26 @@
         order: 1 !important;
         display: flex !important;
         align-items: center !important;
-        justify-content: center !important;
-        gap: 6px;
+        justify-content: flex-start !important;
+        gap: 8px;
         min-width: 0;
         flex: 1 1 auto;
         margin-inline-end: auto !important;
       }
+
+      /* تنسيق شريط الأنشطة عندما يكون داخل nav .in بدون .nav-links */
+      nav .in:not(:has(.nav-links)) {
+        justify-content: flex-start !important;
+        gap: 14px !important;
+      }
+      nav .in:not(:has(.nav-links)) .nav-account {
+        order: -1 !important;
+        margin-inline-end: 4px !important;
+      }
+      nav .in:not(:has(.nav-links)) > :not(.nav-account) {
+        order: 1 !important;
+      }
+
       .account-trigger {
         width: 40px !important;
         height: 40px !important;
@@ -538,6 +553,7 @@
           overflow-x: auto;
           scrollbar-width: none;
           -webkit-overflow-scrolling: touch;
+          scroll-behavior: smooth;
           flex: 1 1 auto;
           min-width: 0;
           scroll-snap-type: x mandatory;
@@ -656,6 +672,82 @@
     }
     applyAvatar(savedPhoto, savedName);
   };
+
+  /* تحريك الشريط أفقياً تلقائياً على الموبايل لتتبع الرابط المتعلم عليه أثناء التمرير */
+  function bindMobileActiveLinkAutoScroll() {
+    if (mobileAutoScrollBound) return;
+    const navLinks = document.querySelector(".nav-links");
+    if (!navLinks) return;
+
+    const links = Array.from(navLinks.querySelectorAll("a"));
+    if (!links.length) return;
+    mobileAutoScrollBound = true;
+
+    let lastScrolledLink = null;
+
+    function isLinkHighlighted(a) {
+      if (!a) return false;
+      if (
+        a.classList.contains("active") ||
+        a.classList.contains("is-active") ||
+        a.classList.contains("current") ||
+        a.getAttribute("aria-current") === "page" ||
+        a.getAttribute("aria-current") === "true" ||
+        a.dataset.active === "true"
+      ) {
+        return true;
+      }
+      const st = window.getComputedStyle(a);
+      const bg = st.backgroundColor || "";
+      const hasBg = bg && bg !== "rgba(0, 0, 0, 0)" && bg !== "transparent";
+      const hasBoxShadow = st.boxShadow && st.boxShadow !== "none";
+      const hasBorderBottom = parseFloat(st.borderBottomWidth || "0") > 0;
+      return Boolean(hasBg || hasBoxShadow || hasBorderBottom);
+    }
+
+    function syncHorizontalNavToActive() {
+      if (window.innerWidth > 759) return;
+      if (navLinks.scrollWidth <= navLinks.clientWidth + 2) return;
+
+      const activeLink = links.find(isLinkHighlighted);
+      if (!activeLink || activeLink === lastScrolledLink) return;
+      lastScrolledLink = activeLink;
+
+      const linkRect = activeLink.getBoundingClientRect();
+      const barRect = navLinks.getBoundingClientRect();
+      const targetScrollLeft =
+        navLinks.scrollLeft + (linkRect.left - barRect.left) - (barRect.width - linkRect.width) / 2;
+
+      navLinks.scrollTo({
+        left: Math.max(0, targetScrollLeft),
+        behavior: "smooth"
+      });
+    }
+
+    let rafId = null;
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (rafId) return;
+        rafId = window.requestAnimationFrame(function () {
+          rafId = null;
+          syncHorizontalNavToActive();
+        });
+      },
+      { passive: true }
+    );
+
+    const observer = new MutationObserver(function () {
+      syncHorizontalNavToActive();
+    });
+    observer.observe(navLinks, {
+      attributes: true,
+      subtree: true,
+      attributeFilter: ["class", "style", "aria-current", "data-active"]
+    });
+
+    setTimeout(syncHorizontalNavToActive, 120);
+  }
 
   function renderProgressModalContent() {
     const summaryGrid = document.getElementById("progressSummaryGrid");
@@ -1072,6 +1164,7 @@
     }
 
     bindAccountEvents();
+    bindMobileActiveLinkAutoScroll();
     window.__setExplorerAccountUI(savedName, savedPhoto, savedProfile);
     if (window.__explorerProgress) {
       renderProgressUI(window.__explorerProgress);
