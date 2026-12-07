@@ -137,7 +137,7 @@
     return `أهلاً بك ${who} في <b>مركز المستكشف الرقمي</b>! 👋<br>اسألني أي سؤال في منهج الدراسات الاجتماعية للصف الثالث الإعدادي، وسأشرحه لك فوراً!`;
   }
 
-  // إضافة التنسيقات (CSS) بما فيها الرسالة المنبثقة فوق البوت
+  // إضافة التنسيقات (CSS) بما فيها الرسالة المنبثقة فوق البوت (الأساسي كايرو والفرعي لوكال)
   const style = document.createElement('style');
   style.textContent = `
     #de-bot-btn {
@@ -155,7 +155,7 @@
       position: fixed; bottom: 106px; right: 26px; z-index: 9998;
       max-width: 290px; background: linear-gradient(145deg, #42251a, #2e1a10);
       border: 1.5px solid #f0b44c; color: #f6e8d4; padding: 12px 16px;
-      border-radius: 18px 18px 4px 18px; font-family: 'Cairo', sans-serif;
+      border-radius: 18px 18px 4px 18px; font-family: 'Cairo', local, sans-serif;
       font-size: .88rem; line-height: 1.55; direction: rtl; cursor: pointer;
       box-shadow: 0 16px 40px rgba(0,0,0,.65), 0 0 20px rgba(240,180,76,.25);
       opacity: 0; transform: translateY(14px) scale(.95); pointer-events: none;
@@ -169,17 +169,17 @@
       transform: rotate(45deg);
     }
     #de-toast-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    #de-toast-head b { color: #f0b44c; font-size: .82rem; font-family: 'Reem Kufi', sans-serif; }
-    #de-toast-x { background: none; border: none; color: #c9ae94; font-size: 1rem; cursor: pointer; padding: 0 4px; line-height: 1; }
+    #de-toast-head b { color: #f0b44c; font-size: .82rem; font-family: 'Cairo', local, sans-serif; font-weight: 800; }
+    #de-toast-x { background: none; border: none; color: #c9ae94; font-size: 1rem; cursor: pointer; padding: 0 4px; line-height: 1; font-family: local, sans-serif; }
     #de-toast-x:hover { color: #f0b44c; }
-    #de-toast-txt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    #de-toast-txt { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-family: local, 'Cairo', sans-serif; }
 
     #de-bot-box {
       position: fixed; bottom: 108px; right: 26px; z-index: 9999;
       width: 420px; max-width: calc(100vw - 36px); height: 560px; max-height: 78vh;
       background: #2e1a10; border: 1.5px solid #c8825a; border-radius: 26px;
       box-shadow: 0 28px 70px rgba(0,0,0,.75); display: none; flex-direction: column;
-      overflow: hidden; font-family: 'Cairo', sans-serif; direction: rtl; color: #f6e8d4;
+      overflow: hidden; font-family: 'Cairo', local, sans-serif; direction: rtl; color: #f6e8d4;
     }
     #de-bot-box.open { display: flex; animation: dePop .28s ease; }
     @keyframes dePop { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
@@ -192,31 +192,31 @@
       width: 38px; height: 38px; border-radius: 14px; background: rgba(240,180,76,.15);
       border: 1px solid #f0b44c; display: grid; place-items: center; padding: 4px;
     }
-    .de-head b { font-family: 'Reem Kufi', sans-serif; color: #f0b44c; font-size: 1.15rem; display: block; line-height: 1.3; }
-    .de-head small { color: #c9ae94; font-size: .8rem; }
-    .de-close { background: none; border: none; color: #f3dcb8; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; }
+    .de-head b { font-family: 'Cairo', local, sans-serif; font-weight: 800; color: #f0b44c; font-size: 1.15rem; display: block; line-height: 1.3; }
+    .de-head small { color: #c9ae94; font-size: .8rem; font-family: local, 'Cairo', sans-serif; }
+    .de-close { background: none; border: none; color: #f3dcb8; font-size: 1.4rem; cursor: pointer; padding: 4px 8px; font-family: local, sans-serif; }
     .de-close:hover { color: #f0b44c; }
     .de-msgs { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
-    .de-msg { max-width: 86%; padding: 12px 16px; border-radius: 18px; font-size: .95rem; line-height: 1.65; word-wrap: break-word; }
+    .de-msg { max-width: 86%; padding: 12px 16px; border-radius: 18px; font-size: .95rem; line-height: 1.65; word-wrap: break-word; font-family: local, 'Cairo', sans-serif; }
     .de-msg.bot { background: #3a2116; border: 1px solid rgba(224,160,110,.22); align-self: flex-start; border-bottom-right-radius: 4px; }
     .de-msg.usr { background: #c8825a; color: #2a150b; font-weight: 700; align-self: flex-end; border-bottom-left-radius: 4px; }
-    .de-typing { font-style: italic; color: #f0b44c; font-size: .85rem; }
+    .de-typing { font-style: italic; color: #f0b44c; font-size: .85rem; font-family: local, 'Cairo', sans-serif; }
     .de-chips { padding: 10px 14px; display: flex; gap: 8px; overflow-x: auto; border-top: 1px solid rgba(224,160,110,.15); scrollbar-width: none; cursor: grab; user-select: none; }
     .de-chips::-webkit-scrollbar { display: none; }
     .de-chips button {
       flex-shrink: 0; background: rgba(200,130,90,.15); border: 1px solid #c8825a; color: #f3dcb8;
-      padding: 6px 14px; border-radius: 99px; font-size: .82rem; font-family: inherit; cursor: pointer; transition: .2s;
+      padding: 6px 14px; border-radius: 99px; font-size: .82rem; font-family: local, 'Cairo', sans-serif; cursor: pointer; transition: .2s;
     }
     .de-chips button:hover { background: #c8825a; color: #2a150b; }
     .de-form { display: flex; gap: 10px; padding: 12px 14px; background: #24130b; border-top: 1px solid rgba(224,160,110,.22); }
     .de-form input {
       flex: 1; background: #3a2116; border: 1px solid rgba(224,160,110,.3); border-radius: 14px;
-      padding: 10px 14px; color: #f6e8d4; font-family: inherit; font-size: .92rem; outline: none;
+      padding: 10px 14px; color: #f6e8d4; font-family: local, 'Cairo', sans-serif; font-size: .92rem; outline: none;
     }
     .de-form input:focus { border-color: #f0b44c; }
     .de-form button {
       background: #f0b44c; color: #2a150b; border: none; border-radius: 14px; padding: 0 20px;
-      font-weight: 700; font-family: inherit; font-size: .92rem; cursor: pointer; transition: .2s;
+      font-weight: 700; font-family: local, 'Cairo', sans-serif; font-size: .92rem; cursor: pointer; transition: .2s;
     }
     .de-form button:disabled { opacity: .6; cursor: not-allowed; }
   `;
