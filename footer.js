@@ -22,7 +22,7 @@
       ".u-f-logo{position:relative;width:128px;height:128px;display:grid;place-items:center;margin-bottom:12px}",
       ".u-f-logo::before{content:'';position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle,rgba(240,180,76,.48) 0%,rgba(200,130,90,.2) 50%,transparent 75%);filter:blur(12px);z-index:0}",
       ".u-f-logo img{position:relative;z-index:1;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 16px rgba(240,180,76,.35))}",
-      ".u-f-center b{font-family:'Reem Kufi',sans-serif;font-size:1.35rem;color:#f3dcb8;line-height:1.4}",
+      ".u-f-center b{font-family:'Cairo',sans-serif;font-weight:800;font-size:1.35rem;color:#f3dcb8;line-height:1.4}",
       ".u-f-center small{color:#c9ae94;font-size:.84rem;margin:2px 0 16px;display:block}",
       ".u-team-btn{display:inline-flex;align-items:center;gap:10px;padding:10px 26px;border-radius:99px;font-family:inherit;font-weight:800;font-size:.92rem;cursor:pointer;color:#f0b44c;background:rgba(240,180,76,.1);border:1.5px solid #f0b44c;box-shadow:0 0 24px rgba(240,180,76,.22);transition:.3s}",
       ".u-team-btn:hover{background:#f0b44c;color:#2a150b;transform:translateY(-3px);box-shadow:0 10px 26px rgba(240,180,76,.42)}",
