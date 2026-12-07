@@ -37,31 +37,38 @@
       color: var(--text);
       overflow-x: hidden;
       line-height: 1.8;
+      padding-bottom: 0 !important;
+      margin-bottom: 0 !important;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
     .font-kufi { font-family: 'Reem Kufi', 'Cairo', sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .country-path { transition: fill 0.15s ease, stroke 0.15s ease; }
 
-    /* تحريك أيقونة الحساب لتكون تحت لوجو جامعة أسوان و«تحدي الخريطة» بجانبها شمالاً على نفس السطر */
-    header nav > div {
+    /* ضبط ترتيب عناصر شريط النشاط: أيقونة الحساب يمين، تحدي الخريطة بجانبها شمالاً، والعداد والإعادة يساراً */
+    header nav > div:first-child {
       display: flex !important;
       align-items: center !important;
-      justify-content: space-between !important;
+      justify-content: flex-start !important;
       flex-wrap: nowrap !important;
       gap: 10px !important;
     }
     header nav .nav-account {
-      order: -2 !important;
-      margin-inline-end: 0 !important;
-    }
-    header nav > div > div:first-of-type:not(.nav-account) {
-      order: -1 !important;
-      margin-inline-start: 8px !important;
-      margin-inline-end: auto !important;
-    }
-    header nav > div > div:last-child:not(.nav-account) {
       order: 1 !important;
       margin-inline-start: 0 !important;
+      margin-inline-end: 0 !important;
+    }
+    header nav > div:first-child > div:not(.nav-account):first-of-type {
+      order: 2 !important;
+      margin-inline-start: 6px !important;
+      margin-inline-end: 0 !important;
+    }
+    header nav > div:first-child > div:not(.nav-account):last-of-type {
+      order: 3 !important;
+      margin-inline-start: auto !important;
+      margin-right: 0 !important;
     }
 
     .explorer-frame {
@@ -117,13 +124,6 @@
     .animate-slot-pop { animation: slotPop 0.25s ease both; }
 
     /* تنسيق الفوتر والشريط الموحد */
-    body {
-      padding-bottom: 0 !important;
-      margin-bottom: 0 !important;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
     main, .wrap {
       flex: 1;
     }
