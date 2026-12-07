@@ -348,9 +348,9 @@ footer{background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);
 
           <h3>💬 حوار مع إسماعيل باشا</h3>
 
-          <!-- مربع السؤال المباشر بالصوت الاحترافي -->
+          <!-- مربع السؤال المباشر المرتبط بالشات بوت (/api/chat) -->
           <div class="ask-direct-box">
-            <label for="directQuestionInput">🎙️ اسأل إسماعيل باشا مباشرة (صوت احترافي):</label>
+            <label for="directQuestionInput">🎙️ اسأل إسماعيل باشا مباشرة:</label>
             <div class="ask-direct-row">
               <input type="text" id="directQuestionInput" placeholder="اكتب سؤالك هنا لإسماعيل باشا..." onkeydown="if(event.key==='Enter') askDirectQuestion()">
               <button type="button" id="directAskBtn" onclick="askDirectQuestion()">اسأل</button>
@@ -438,6 +438,8 @@ const figure = {
 أنا إسماعيل باشا، خديوي مصر. توليت حكم مصر عام 1863م وعقدت العزم على النهوض بالبلاد وتحديث مؤسساتها في مختلف المجالات. اهتممت بإصلاح شؤون الزراعة وتوسيع الرقعة الزراعية وحفر الترع الكبرى مثل الترعة الإبراهيمية، وارتقيت بالتعليم والمدارس والبعثات وأنشأت دار الكتب والجمعية الجغرافية، كما طوّرت الجيش والأسطول وأسست مجلس شورى النواب عام 1866م، ووسّعت حدود الدولة المصرية في القرن الأفريقي. ورغم هذه النهضة العمرانية والثقافية، واجهت مصر أزمة مالية وتدخلاً أجنبياً بسبب التوسع في الاقتراض وشروط حفر قناة السويس، فانتهى حكمي بعزلي عام 1879م.
 تاريخنا درس وعبرة، فاحرصوا على فهم أسبابه ونتائجه بعين واعية.`,
   mainAudio: './audio/ismail-pasha-main.wav',
+  personaPrompt: `أنت الخديوي إسماعيل باشا، حاكم مصر (1863 - 1879م) في منهج الدراسات الاجتماعية للصف الثالث الإعدادي بمصر.
+تحدث بلسان الشخصية بوضوح وثقة ودقة تاريخية وبإيجاز من 2 إلى 4 جمل مناسبة للنطق الصوتي، ووضّح إصلاحاتك في الزراعة والتعليم والثقافة ومجلس شورى النواب أو أسباب الأزمة المالية والتدخل الأجنبي وعزلك عام 1879م حسب السؤال.`,
   dialogues: [
     {
       q: 'ما أبرز الإصلاحات التي قمت بها في مجال الزراعة والتعليم والنهضة الثقافية؟',
@@ -507,6 +509,7 @@ const figure = {
 let isSpeaking = false;
 let currentSpeechText = figure.mainSpeech;
 let currentSpeechAudioUrl = figure.mainAudio;
+let currentSpeechObjectUrl = null;
 let characterHeight = 3;
 
 let animMixer = null;
@@ -518,9 +521,7 @@ let idleStretchTimer = null;
 let isIdleStretching = false;
 
 let speechAudio = null;
-const geminiTtsCache = new Map();
 let speechRequestId = 0;
-const GEMINI_TTS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbx_vy-WNBWgAGCtY2IgxzBB0YvEKvvjrEKqtBVfumkULJKRDrnZl-F360bF1F1T_msIPQ/exec';
 
 // متغيرات صوت بطاقات السلايدر المنفصلة تماماً عن الشخصية 3D
 let cardSpeechAudio = null;
@@ -886,7 +887,7 @@ function updateCameraButtonState(activeView) {
   });
 }
 
-// ===== نظام صوت الشخصية الرئيسية 3D (ملفات WAV جاهزة + السؤال المباشر فقط) =====
+// ===== نظام صوت الشخصية الرئيسية 3D (ملفات WAV جاهزة + الربط المباشر بالشات بوت عبر /api/chat) =====
 function setSpeakingUI(active, message) {
   isSpeaking = active;
   document.getElementById('speakingIndicatorDot').classList.toggle('animate-ping', active);
@@ -901,6 +902,13 @@ function setSpeakingUI(active, message) {
   }
 }
 
+function revokeCurrentAudioObjectUrl() {
+  if (currentSpeechObjectUrl) {
+    URL.revokeObjectURL(currentSpeechObjectUrl);
+    currentSpeechObjectUrl = null;
+  }
+}
+
 function stopSpeech() {
   speechRequestId++;
   if (speechAudio) {
@@ -908,7 +916,19 @@ function stopSpeech() {
     speechAudio.currentTime = 0;
     speechAudio = null;
   }
+  revokeCurrentAudioObjectUrl();
   setSpeakingUI(false);
+}
+
+function createAudioBlobUrl(base64Data, mimeType) {
+  const cleanBase64 = String(base64Data || '').replace(/\s+/g, '');
+  const binary = atob(cleanBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  const blob = new Blob([bytes], { type: mimeType || 'audio/wav' });
+  return URL.createObjectURL(blob);
 }
 
 function playPreloadedAudio(audioUrl, text) {
@@ -933,33 +953,74 @@ function playPreloadedAudio(audioUrl, text) {
   });
 }
 
-function requestGeminiAudio(text) {
-  return new Promise((resolve, reject) => {
-    const callbackName = `geminiTtsCallback_${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const script = document.createElement('script');
-    const timer = setTimeout(() => finish(new Error('انتهت مهلة طلب الصوت')), 60000);
-    function finish(error, result) {
-      clearTimeout(timer);
-      delete window[callbackName];
-      script.remove();
-      error ? reject(error) : resolve(result);
-    }
-    window[callbackName] = (result) => result && result.error ? finish(new Error(result.error)) : finish(null, result);
-    script.onerror = () => finish(new Error('تعذر الاتصال بخدمة الصوت'));
-    script.src = `${GEMINI_TTS_ENDPOINT}${GEMINI_TTS_ENDPOINT.includes('?') ? '&' : '?'}text=${encodeURIComponent(text)}&callback=${callbackName}`;
-    document.head.appendChild(script);
+async function requestCharacterBotReply(question) {
+  if (typeof window.askHistoricalCharacter === 'function') {
+    return await window.askHistoricalCharacter({
+      characterName: 'إسماعيل باشا',
+      personaPrompt: figure.personaPrompt,
+      question,
+      voiceName: 'Puck'
+    });
+  }
+
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      mode: 'character',
+      characterName: 'إسماعيل باشا',
+      personaPrompt: figure.personaPrompt,
+      question,
+      voiceName: 'Puck'
+    })
   });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data || !data.ok || !data.reply) {
+    throw new Error((data && data.error) || 'تعذر الحصول على رد الشخصية');
+  }
+  return {
+    reply: String(data.reply).trim(),
+    audio: data.audio || null,
+    mimeType: data.mimeType || 'audio/wav'
+  };
 }
 
-function playAudioData(result) {
-  stopSpeech();
-  speechAudio = new Audio(`data:${result.mimeType || 'audio/wav'};base64,${result.audio}`);
-  speechAudio.onplay = () => setSpeakingUI(true, 'يتحدث الآن بصوت إسماعيل باشا');
-  speechAudio.onended = speechAudio.onerror = () => setSpeakingUI(false);
-  speechAudio.play().catch((error) => {
-    console.error(error);
-    setSpeakingUI(false, 'اضغط تشغيل للسماح بالصوت');
-  });
+function playCharacterResult(result, reqId) {
+  if (reqId !== speechRequestId) return;
+
+  const replyText = String(result.reply || '').trim();
+  currentSpeechText = replyText;
+  currentSpeechAudioUrl = null;
+  document.getElementById('speechBubbleText').innerText = `"${replyText}"`;
+
+  if (result.audio) {
+    if (speechAudio) {
+      speechAudio.pause();
+      speechAudio = null;
+    }
+    revokeCurrentAudioObjectUrl();
+    currentSpeechObjectUrl = createAudioBlobUrl(result.audio, result.mimeType);
+    speechAudio = new Audio(currentSpeechObjectUrl);
+    speechAudio.onplay = () => {
+      if (reqId === speechRequestId) setSpeakingUI(true, 'يتحدث الآن بصوت إسماعيل باشا');
+    };
+    speechAudio.onended = () => {
+      if (reqId === speechRequestId) stopSpeech();
+    };
+    speechAudio.onerror = () => {
+      if (reqId === speechRequestId) setSpeakingUI(true, 'يتحدث الآن بصوت إسماعيل باشا');
+    };
+    setSpeakingUI(true, 'يتحدث الآن بصوت إسماعيل باشا');
+    speechAudio.play().catch((error) => {
+      console.error('Character Audio Play Error:', error);
+    });
+  } else {
+    setSpeakingUI(true, 'يتحدث الآن بصوت إسماعيل باشا');
+    const estimatedMs = Math.min(14000, Math.max(3500, replyText.length * 70));
+    talkTimer = setTimeout(() => {
+      if (reqId === speechRequestId) setSpeakingUI(false);
+    }, estimatedMs);
+  }
 }
 
 async function askDirectQuestion() {
@@ -975,7 +1036,7 @@ async function askDirectQuestion() {
   stopCardSpeech();
   stopSpeech();
 
-  const requestId = speechRequestId;
+  const reqId = ++speechRequestId;
   currentSpeechText = question;
   currentSpeechAudioUrl = null;
 
@@ -983,33 +1044,18 @@ async function askDirectQuestion() {
   outputBox.classList.add('open');
   document.getElementById('speechBubbleText').innerText = `"${question}"`;
 
-  const cached = geminiTtsCache.get(question);
-  if (cached) {
-    if (cached.reply) {
-      currentSpeechText = cached.reply;
-      document.getElementById('speechBubbleText').innerText = `"${cached.reply}"`;
-    }
-    playAudioData(cached);
-    return;
-  }
-
   askBtn.disabled = true;
-  setSpeakingUI(true, 'جارٍ تجهيز الرد بالصوت الاحترافي...');
+  setSpeakingUI(true, 'جارٍ تحضير رد إسماعيل باشا...');
 
   try {
-    const result = await requestGeminiAudio(question);
-    if (requestId !== speechRequestId) return;
-    if (!result || !result.audio) throw new Error('لم يصل ملف الصوت من الخدمة');
-    geminiTtsCache.set(question, result);
-    if (result.reply) {
-      currentSpeechText = result.reply;
-      document.getElementById('speechBubbleText').innerText = `"${result.reply}"`;
-    }
-    playAudioData(result);
+    const result = await requestCharacterBotReply(question);
+    if (reqId !== speechRequestId) return;
+    playCharacterResult(result, reqId);
   } catch (error) {
-    if (requestId !== speechRequestId) return;
-    console.error('Gemini TTS:', error);
-    setSpeakingUI(false, 'الخدمة الصوتية المباشرة مزدحمة حالياً؛ جرّب الأسئلة الجاهزة بالأسفل');
+    if (reqId !== speechRequestId) return;
+    console.error('Character Chatbot Error:', error);
+    setSpeakingUI(false, 'تعذر الحصول على رد الآن؛ جرّب الأسئلة الجاهزة بالأسفل');
+    document.getElementById('speechBubbleText').innerText = '⚠️ تعذر الاتصال بالمساعد الذكي حالياً، حاول مرة أخرى أو اختر سؤالاً جاهزاً.';
   } finally {
     askBtn.disabled = false;
   }
@@ -1020,8 +1066,11 @@ function togglePlaySpeech() {
     stopSpeech();
   } else if (currentSpeechAudioUrl) {
     playPreloadedAudio(currentSpeechAudioUrl, currentSpeechText);
-  } else if (geminiTtsCache.has(currentSpeechText)) {
-    playAudioData(geminiTtsCache.get(currentSpeechText));
+  } else if (currentSpeechText) {
+    const reqId = ++speechRequestId;
+    requestCharacterBotReply(currentSpeechText)
+      .then((res) => playCharacterResult(res, reqId))
+      .catch(() => setSpeakingUI(false));
   }
 }
 
