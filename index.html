@@ -152,18 +152,21 @@ section.blk{padding:70px 0 10px}
 .vid{border-radius:18px;position:relative;aspect-ratio:16/9;overflow:hidden;background:#1d0f08}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 
-/* ===== الإشراف والإعداد (مُحتفظ فيه بخط Reem Kufi حسب الرغبة) ===== */
+/* ===== الإشراف والإعداد ===== */
 .uni{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:24px 30px;border-radius:28px;margin-bottom:44px;background:linear-gradient(135deg,var(--bg2),var(--panel));border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative;overflow:hidden}
 .uni::before{content:"";position:absolute;inset:0 0 auto 0;height:4px;background:linear-gradient(90deg,var(--gold),var(--copper),var(--gold))}
 .uni img{width:72px;height:72px;border-radius:50%;background:#fff;padding:5px;object-fit:contain;flex-shrink:0}
 .uni div{text-align:center}
+/* جامعة أسوان - كلية التربية النوعية بـ Reem Kufi */
 .uni h3{font-family:'Reem Kufi',sans-serif;font-size:1.5rem;color:var(--gold)}
-.uni p{font-family:'Tajawal',sans-serif;color:var(--mute);font-size:.94rem;font-weight:500}
+/* قسم تكنولوجيا التعليم | مشروع إنتاج مركز مصادر التعلم بـ Tajawal */
+.uni p{font-family:'Tajawal',sans-serif;color:var(--mute);font-size:.96rem;font-weight:600}
 @media(max-width:640px){.uni{flex-wrap:wrap;justify-content:center}.uni div{order:3;flex-basis:100%}}
 
 .grp{margin-bottom:54px;--c:var(--copper)}
 .grp.sup{--c:var(--gold)}
 
+/* عناوين الإشراف والإعداد بـ Reem Kufi */
 .sub{display:flex;align-items:center;justify-content:center;margin-bottom:28px}
 .sub h3{font-family:'Reem Kufi',sans-serif;font-size:1.65rem;color:var(--c);display:flex;align-items:center;gap:14px}
 .sub h3::before,.sub h3::after{content:"";width:42px;height:4px;border-radius:99px;background:var(--c)}
@@ -171,8 +174,8 @@ section.blk{padding:70px 0 10px}
 .sup-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:34px;max-width:860px;margin:auto}
 .sup-grid .person{width:350px;max-width:100%;padding:36px 26px 30px;box-shadow:0 22px 50px rgba(0,0,0,.45)}
 .sup-grid .av{width:154px;height:154px;margin-bottom:20px;border-width:4px}
-.sup-grid .person b{font-size:1.25rem;margin-bottom:6px}
-.sup-grid .person .role-badge{font-size:.92rem;padding:4px 16px}
+.sup-grid .person b{font-size:1.22rem;margin-bottom:6px}
+.sup-grid .person .role-badge{font-size:.94rem;padding:4px 16px}
 
 .prep-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;max-width:960px;margin:auto}
 
@@ -188,8 +191,10 @@ section.blk{padding:70px 0 10px}
 .person:hover{transform:translateY(-7px);border-color:var(--c);box-shadow:0 22px 44px rgba(0,0,0,.45),0 0 32px -10px var(--c)}
 .av{width:118px;height:118px;margin:0 auto 16px;border-radius:50%;overflow:hidden;border:3px solid var(--c);padding:4px;background:radial-gradient(circle at 50% 35%,#6a3f2b,#3a2116);box-shadow:0 0 26px -6px var(--c)}
 .av svg,.av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.person b{font-family:'Reem Kufi',sans-serif;display:block;color:var(--sand);font-size:1.08rem;margin-bottom:6px}
-.role-badge{font-family:'Tajawal',sans-serif;display:inline-block;padding:3px 14px;border-radius:99px;font-size:.86rem;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
+/* أسماء المشرفين وأعضاء الإعداد بـ Cairo */
+.person b{font-family:'Cairo',sans-serif;font-weight:800;display:block;color:var(--sand);font-size:1.06rem;margin-bottom:6px;line-height:1.45}
+/* المسمى الوظيفي/الدور تحت الاسم بـ Tajawal */
+.role-badge{font-family:'Tajawal',sans-serif;display:inline-block;padding:3px 14px;border-radius:99px;font-size:.88rem;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
 
 .strip{border-radius:99px;height:10px;margin-top:60px;background:repeating-linear-gradient(90deg,var(--copper) 0 18px,transparent 18px 26px,var(--gold) 26px 34px,transparent 34px 42px);opacity:.7}
 footer{font-family:'Tajawal',sans-serif;background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);font-weight:600;font-size:.9rem;border-top:1px solid var(--line)}
