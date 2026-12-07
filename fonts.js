@@ -1,5 +1,5 @@
 (function () {
-  // 1. حقن خطوط Google Fonts فوراً وبأولوية عالية
+  // 1. حقن خطوط Google Fonts فوراً مع منع عرض الخط القديم أثناء التحميل (display=block)
   if (!document.querySelector('link[data-explorer-fonts]')) {
     const pre1 = document.createElement('link');
     pre1.rel = 'preconnect';
@@ -14,43 +14,21 @@
     fontLink.rel = 'stylesheet';
     fontLink.setAttribute('data-explorer-fonts', 'true');
     fontLink.href =
-      'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700;800&display=swap';
+      'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Reem+Kufi:wght@500;700&family=Tajawal:wght@400;500;700;800&display=block';
 
     document.head.appendChild(pre1);
     document.head.appendChild(pre2);
     document.head.appendChild(fontLink);
   }
 
-  // 2. إخفاء مؤقت لحظي جداً لمنع ومضة الخط القديم قبل جاهزية خط Cairo
-  const preventFlashStyle = document.createElement('style');
-  preventFlashStyle.setAttribute('data-explorer-flash-guard', 'true');
-  preventFlashStyle.textContent = `
-    html.fonts-loading body {
-      opacity: 0 !important;
-    }
-    html.fonts-ready body {
-      opacity: 1 !important;
-      transition: opacity 0.12s ease !important;
-    }
-  `;
-  document.head.appendChild(preventFlashStyle);
-  document.documentElement.classList.add('fonts-loading');
-
-  function revealFonts() {
-    document.documentElement.classList.remove('fonts-loading');
-    document.documentElement.classList.add('fonts-ready');
-  }
-
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(revealFonts);
-  }
-  // حد أقصى 250ms لضمان عدم تأخر ظهور الصفحة أبداً حتى لو الشبكة بطيئة
-  setTimeout(revealFonts, 250);
-
-  // 3. قواعد الخطوط الشاملة (بما في ذلك هيدر وعناوين صفحات الأنشطة والـ SVG)
+  // 2. تثبيت خلفية الصفحة الداكنة لمنع أي ومضة بيضاء + تطبيق قواعد الخطوط فوراً
   const style = document.createElement('style');
   style.setAttribute('data-explorer-font-rules', 'true');
   style.textContent = `
+    html, body {
+      background-color: #2e1a10;
+    }
+
     /* الخط الأساسي للنصوص والفقرات والأزرار والمدخلات والعناوين الفرعية */
     body, p, span, a, button, input, textarea, select, label, li, td, th, small,
     .lead, .role-badge, .tag, .menu a, footer, .modal-privacy, .auth-err, .divider {
