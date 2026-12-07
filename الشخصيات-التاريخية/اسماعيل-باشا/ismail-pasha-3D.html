@@ -63,31 +63,34 @@ nav .in{position:relative;max-width:1240px;margin:auto;min-height:44px;display:f
 
 @media(max-width:768px){
   nav .in{
-    position:static;
-    min-height:auto;
+    position:relative;
+    min-height:44px;
     padding:6px 14px;
-    justify-content:flex-start;
+    justify-content:flex-end;
     align-items:center;
     flex-wrap:nowrap;
-    gap:10px;
+    gap:8px;
   }
   .nav-left{
-    position:static;
-    transform:none;
-    order:2;
+    position:absolute;
+    left:50%;
+    top:50%;
+    transform:translate(-50%,-50%);
+    order:unset;
     width:auto;
-    justify-content:flex-start;
+    justify-content:center;
+    max-width:calc(100% - 96px);
   }
   .nav-right{
-    order:1;
+    order:unset;
     gap:0;
     flex-wrap:nowrap;
   }
   .nav-badge{
     padding:4px 12px;
     border-radius:12px;
-    font-size:.78rem;
-    line-height:1.4;
+    font-size:.76rem;
+    line-height:1.35;
   }
   #navAccountHost{
     min-height:0;
