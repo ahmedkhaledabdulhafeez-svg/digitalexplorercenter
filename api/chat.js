@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     }
 
     let messages = [];
-    let maxTokens = 450;
+    let maxTokens = 750;
 
     if (mode === 'character') {
       const charName = body.characterName || 'شخصية تاريخية';
@@ -36,29 +36,43 @@ export default async function handler(req, res) {
     } else {
       const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
       const sysPrompt =
-        body.systemPrompt ||
-        'أنت مساعد تعليمي ذكي لطلاب الصف الثالث الإعدادي في منصة مركز المستكشف الرقمي لمادة الدراسات الاجتماعية. أجب بدقة ووضوح واختصار مفيد باللغة العربية.';
+        (body.systemPrompt ||
+          'أنت مساعد تعليمي ذكي لطلاب الصف الثالث الإعدادي في منصة مركز المستكشف الرقمي لمادة الدراسات الاجتماعية. أجب بدقة ووضوح واختصار مفيد باللغة العربية.') +
+        '\n- اجعل الشرح منظماً في نقاط موجزة وواضحة حتى لا يطول الرد.';
       messages = [{ role: 'system', content: sysPrompt }, ...history];
       if (body.message) {
         messages.push({ role: 'user', content: String(body.message) });
       }
     }
 
-    const trRes = await fetch(`${trBase}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${trKey}`
-      },
-      body: JSON.stringify({
-        model: trModel,
-        messages,
-        temperature: 0.65,
-        max_tokens: maxTokens
-      })
-    });
+    async function requestCompletion() {
+      const trRes = await fetch(`${trBase}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${trKey}`
+        },
+        body: JSON.stringify({
+          model: trModel,
+          messages,
+          temperature: 0.65,
+          max_tokens: maxTokens
+        })
+      });
 
-    const trData = await trRes.json().catch(() => ({}));
+      const trData = await trRes.json().catch(() => ({}));
+      const replyText = (trData.choices?.[0]?.message?.content || '').trim();
+      return { trRes, trData, replyText };
+    }
+
+    let { trRes, trData, replyText } = await requestCompletion();
+
+    // إعادة محاولة تلقائية مرة واحدة عند 502 أو رد فارغ من الموديل المجاني
+    if (trRes.status === 502 || (trRes.ok && !replyText)) {
+      await new Promise((r) => setTimeout(r, 800));
+      ({ trRes, trData, replyText } = await requestCompletion());
+    }
+
     if (!trRes.ok) {
       return res.status(trRes.status).json({
         ok: false,
@@ -66,10 +80,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const reply = (trData.choices?.[0]?.message?.content || '').trim();
-    if (!reply) {
+    if (!replyText) {
       return res.status(502).json({ ok: false, error: 'لم يتم استلام نص من النموذج' });
     }
+
+    const reply = replyText;
 
     if (mode === 'character' && geminiKey) {
       try {
