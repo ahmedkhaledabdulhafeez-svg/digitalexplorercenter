@@ -30,46 +30,117 @@
       --mute: #c9ae94;
       --mint: #6fc2a8;
     }
-    *, *::before, *::after { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    :focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
     body {
       font-family: 'Cairo', sans-serif;
       background: var(--bg);
       color: var(--text);
       overflow-x: hidden;
       line-height: 1.8;
-      padding-bottom: 0 !important;
-      margin-bottom: 0 !important;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
     }
+
+    /* الهيدر والناف بار بنفس بنية صفحة الدرس */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(46, 26, 16, .9);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .bar {
+      max-width: 1240px;
+      margin: auto;
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .bar img {
+      width: 50px;
+      height: 50px;
+      object-fit: contain;
+      border-radius: 50%;
+      background: #fff;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .brand {
+      text-align: center;
+      flex: 1;
+      min-width: 0;
+    }
+    .brand h1 {
+      font-family: 'Reem Kufi', sans-serif;
+      font-size: 1.25rem;
+      color: var(--sand);
+      line-height: 1.4;
+    }
+    .brand p {
+      color: var(--gold);
+      font-weight: 600;
+      font-size: .78rem;
+    }
+    nav {
+      background: var(--bg2);
+      border-bottom: 1px solid var(--line);
+    }
+    nav .in {
+      max-width: 1240px;
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 6px 20px;
+    }
+    .nav-left,
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .nav-badge {
+      white-space: nowrap;
+      padding: 5px 18px;
+      border-radius: 14px;
+      font-size: .86rem;
+      font-weight: 700;
+      background: var(--copper);
+      color: #2a150b;
+    }
+    .nav-reset-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--copper);
+      background: transparent;
+      color: var(--sand);
+      font-family: inherit;
+      font-size: .84rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: .25s;
+    }
+    .nav-reset-btn:hover {
+      background: var(--copper);
+      color: #2a150b;
+    }
+
     .font-kufi { font-family: 'Reem Kufi', 'Cairo', sans-serif; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .country-path { transition: fill 0.15s ease, stroke 0.15s ease; }
-
-    /* ضبط ترتيب عناصر شريط النشاط: أيقونة الحساب يمين، تحدي الخريطة بجانبها شمالاً، والعداد والإعادة يساراً */
-    header nav > div:first-child {
-      display: flex !important;
-      align-items: center !important;
-      justify-content: flex-start !important;
-      flex-wrap: nowrap !important;
-      gap: 10px !important;
-    }
-    header nav .nav-account {
-      order: 1 !important;
-      margin-inline-start: 0 !important;
-      margin-inline-end: 0 !important;
-    }
-    header nav > div:first-child > div:not(.nav-account):first-of-type {
-      order: 2 !important;
-      margin-inline-start: 6px !important;
-      margin-inline-end: 0 !important;
-    }
-    header nav > div:first-child > div:not(.nav-account):last-of-type {
-      order: 3 !important;
-      margin-inline-start: auto !important;
-      margin-right: 0 !important;
-    }
 
     .explorer-frame {
       border-radius: 28px;
@@ -101,12 +172,6 @@
       border-top: 0;
       border-bottom-left-radius: 28px;
     }
-    .explorer-strip {
-      border-radius: 99px;
-      height: 10px;
-      background: repeating-linear-gradient(90deg, var(--copper) 0 18px, transparent 18px 26px, var(--gold) 26px 34px, transparent 34px 42px);
-      opacity: .7;
-    }
 
     @keyframes slotShake {
       0%, 100% { transform: translateX(0); }
@@ -123,8 +188,7 @@
     .animate-slot-shake { animation: slotShake 0.35s ease both; }
     .animate-slot-pop { animation: slotPop 0.25s ease both; }
 
-    /* تنسيق الفوتر والشريط الموحد */
-    main, .wrap {
+    main {
       flex: 1;
     }
     .strip {
@@ -169,41 +233,31 @@
   <script type="module" src="../auth-guard.js"></script>
   <noscript><meta http-equiv="refresh" content="0;url=../index.html"></noscript>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-[#c8825a] selection:text-[#2a150b]">
+<body class="antialiased selection:bg-[#c8825a] selection:text-[#2a150b]">
 
-  <!-- الهيدر المطابق لهوية مركز المستكشف الرقمي -->
-  <header class="sticky top-0 z-50 bg-[rgba(46,26,16,0.88)] backdrop-blur-[10px] border-b border-[rgba(224,160,110,0.22)]">
-    <div class="max-w-[1240px] mx-auto px-5 py-2 flex items-center justify-between gap-3">
-      <div class="w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] rounded-full bg-white p-[3px] flex items-center justify-center shrink-0 overflow-hidden">
-        <img src="https://upload.wikimedia.org/wikipedia/ar/f/f7/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A3%D8%B3%D9%88%D8%A7%D9%86.png?utm_source=ar.wikipedia.org&utm_campaign=index&utm_content=original" alt="شعار جامعة أسوان" referrerpolicy="no-referrer" class="w-full h-full object-contain rounded-full" onerror="this.style.display='none'" />
+  <header>
+    <div class="bar">
+      <img src="https://upload.wikimedia.org/wikipedia/ar/f/f7/%D8%AC%D8%A7%D9%85%D8%B9%D8%A9_%D8%A3%D8%B3%D9%88%D8%A7%D9%86.png" alt="شعار جامعة أسوان">
+      <div class="brand">
+        <h1>مركز المستكشف الرقمي</h1>
+        <p>الصف الثالث الإعدادي</p>
       </div>
-
-      <div class="text-center min-w-0">
-        <b class="font-kufi text-lg sm:text-[1.25rem] text-[#f3dcb8] block leading-[1.4]">مركز المستكشف الرقمي</b>
-        <small class="text-[#f0b44c] font-semibold text-xs sm:text-[0.82rem] block">تحدي الخريطة — الصف الثالث الإعدادي</small>
-      </div>
-
-      <div class="w-[46px] h-[46px] sm:w-[50px] sm:h-[50px] rounded-full bg-white p-[3px] flex items-center justify-center shrink-0 overflow-hidden">
-        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEzagK-_Zmqbzw25mmC78SZwqlNOLOK24tSfODSl1WydvvBxkharGt-Mmz&s=10" alt="شعار كلية التربية النوعية وقسم تكنولوجيا التعليم" referrerpolicy="no-referrer" class="w-full h-full object-contain rounded-full" onerror="this.style.display='none'" />
-      </div>
+      <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSKef2y4Gj5p9F4KYzTy5-bZHM7TrsaiJUKUmKuojkA_cj7t2uzMuf8V-ub6boEFPktNlPZQbwTJmHCGoRrYb2dx8pLcqz81LnJAEEJYEQ&s=10" alt="شعار كلية التربية النوعية">
     </div>
-
-    <nav class="bg-[#42251a] border-t border-[rgba(224,160,110,0.22)]">
-      <div class="max-w-[1240px] mx-auto px-5 py-1.5 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="px-4 py-1 rounded-[14px] bg-[#c8825a] text-[#2a150b] text-xs sm:text-sm font-bold whitespace-nowrap">
-            تحدي الخريطة
-          </span>
+    <nav>
+      <div class="in" id="navTrack">
+        <div class="nav-left">
+          <span class="nav-badge">تحدي الخريطة</span>
         </div>
 
-        <div class="flex items-center gap-3 mr-auto sm:mr-0">
+        <div class="nav-right">
           <div id="score-readout" class="text-xs sm:text-sm font-bold text-[#f0b44c] tabular-nums whitespace-nowrap">
             <span>المحددة: <span id="placed-count">0</span> / 7</span>
             <span class="text-[rgba(224,160,110,0.4)] mx-1.5">·</span>
             <span class="text-[#c9ae94]">الأخطاء: <span id="mistakes-count">0</span></span>
           </div>
 
-          <button type="button" onclick="resetActivity()" class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-[14px] border border-[#c8825a] text-[#f3dcb8] hover:bg-[#c8825a] hover:text-[#2a150b] font-bold text-xs sm:text-sm whitespace-nowrap transition-colors cursor-pointer">
+          <button type="button" onclick="resetActivity()" class="nav-reset-btn">
             <span>إعادة</span>
           </button>
         </div>
@@ -211,9 +265,7 @@
     </nav>
   </header>
 
-  <!-- مساحة النشاط الرئيسية -->
-  <main class="flex-1 max-w-[1240px] w-full mx-auto px-5 py-4 sm:py-5">
-    <!-- زر العودة للدرس (عدّل الرابط lesson.html إلى رابط صفحة الدرس عند الحاجة) -->
+  <main class="max-w-[1240px] w-full mx-auto px-5 py-4 sm:py-5">
     <div class="mb-3">
       <a href="lesson.html" onclick="if (window.history.length > 1 && document.referrer) { history.back(); return false; }" class="inline-flex items-center gap-2 px-5 py-1.5 rounded-full border border-[#c8825a]/75 bg-[rgba(200,130,90,0.08)] text-[#f3dcb8] hover:bg-[#c8825a] hover:text-[#2a150b] hover:border-[#c8825a] text-xs sm:text-sm font-bold transition-all">
         <span aria-hidden="true">←</span>
@@ -230,13 +282,12 @@
         </svg>
       </div>
       <div>
-        <h1 class="font-kufi text-xl sm:text-[1.75rem] font-bold text-[#f3dcb8] leading-[1.35]">تحدي الخريطة: تحديد مواقع القارات</h1>
+        <h2 class="font-kufi text-xl sm:text-[1.75rem] font-bold text-[#f3dcb8] leading-[1.35]">تحدي الخريطة: تحديد مواقع القارات</h2>
         <p class="text-xs sm:text-sm text-[#c9ae94]">نشاط تفاعلي لتحديد مواقع القارات السبع — اسحب اسم القارة وضعه في المكان الصحيح على الخريطة</p>
       </div>
     </div>
 
     <section class="explorer-frame p-3.5 sm:p-4 space-y-3">
-      <!-- شريط أسماء القارات القابلة للسحب -->
       <div id="tray-container" class="bg-[#2e1a10]/85 border border-[rgba(224,160,110,0.22)] rounded-[18px] p-3.5 sm:p-4">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <p class="text-xs sm:text-sm font-bold text-[#f3dcb8]">
@@ -247,10 +298,9 @@
         <div id="continents-tray" class="flex flex-wrap items-center justify-center gap-2.5"></div>
       </div>
 
-      <!-- بطاقة النتيجة النهائية -->
       <div id="completion-banner" class="hidden bg-[#2e1a10]/90 border border-[#6fc2a8]/60 rounded-[18px] p-4 sm:p-5 flex-col sm:flex-row items-center justify-between gap-4">
         <div class="text-center sm:text-right">
-          <h2 class="font-kufi text-base sm:text-xl font-bold text-[#f3dcb8]">أحسنت! تم تحديد جميع القارات السبع بنجاح</h2>
+          <h3 class="font-kufi text-base sm:text-xl font-bold text-[#f3dcb8]">أحسنت! تم تحديد جميع القارات السبع بنجاح</h3>
           <p id="completion-stats" class="text-xs sm:text-sm font-bold text-[#6fc2a8] mt-0.5 tabular-nums"></p>
         </div>
         <button type="button" onclick="resetActivity()" class="px-6 py-2.5 rounded-[18px] bg-[#c8825a] hover:bg-[#f0b44c] text-[#2a150b] font-bold text-sm whitespace-nowrap transition-all cursor-pointer">
@@ -258,7 +308,6 @@
         </button>
       </div>
 
-      <!-- حاوية الخريطة بنفس الجرافيك -->
       <div id="mapWrapper" class="relative bg-[#E4F3F8] rounded-[18px] border border-[rgba(224,160,110,0.25)] overflow-hidden select-none">
         <svg id="realWorldSvg" viewBox="0 0 1000 520" class="w-full h-auto block max-h-[480px]">
           <g id="earth-countries-layer"></g>
@@ -276,7 +325,6 @@
         </svg>
       </div>
 
-      <!-- رسالة التوجيه والتغذية الراجعة -->
       <div id="feedback-banner" role="status" aria-live="polite" class="min-h-[44px] px-4 py-2.5 rounded-[16px] border bg-[#2e1a10]/85 border-[rgba(224,160,110,0.22)] text-[#f3dcb8] text-xs sm:text-sm font-bold flex items-center gap-2 transition-colors">
         اختر أي قارة من الأعلى واسحبها إلى مكانها الصحيح على الخريطة الصماء.
       </div>
@@ -284,13 +332,12 @@
   </main>
 
   <!-- ==================== الفوتر ==================== -->
-  <div class="strip"></div>
+  <div class="strip" style="width: 100%; border-radius: 0; margin-top: 50px;"></div>
   <footer>
-    <p>تصميم وإعداد: طلاب الفرقة الرابعة - قسم تكنولوجيا التعليم | جامعة أسوان</p>
-    <p class="f-copy">جميع الحقوق محفوظة © مركز المستكشف الرقمي</p>
+    <p style="margin: 0 0 6px;">تصميم وإعداد: طلاب الفرقة الرابعة - قسم تكنولوجيا التعليم | جامعة أسوان</p>
+    <p class="f-copy" style="margin: 0; font-size: 0.8rem; opacity: 0.75;">جميع الحقوق محفوظة © مركز المستكشف الرقمي</p>
   </footer>
 
-  <!-- العنصر العائم أثناء السحب -->
   <div id="drag-ghost" class="hidden fixed z-50 pointer-events-none select-none px-4 py-2 rounded-[14px] bg-[#c8825a] text-[#2a150b] font-bold text-sm shadow-xl border border-[#f0b44c] whitespace-nowrap" style="transform: translate(-50%, -50%);"></div>
 
   <script>
