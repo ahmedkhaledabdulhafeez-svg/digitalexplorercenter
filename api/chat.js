@@ -89,7 +89,7 @@ export default async function handler(req, res) {
     if (mode === 'character' && geminiKey) {
       try {
         const voiceName = body.voiceName || 'Puck';
-        const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(geminiKey)}`;
+        const ttsUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-tts:generateContent?key=${encodeURIComponent(geminiKey)}`;
         const ttsRes = await fetch(ttsUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -108,17 +108,25 @@ export default async function handler(req, res) {
 
         if (ttsRes.ok) {
           const ttsJson = await ttsRes.json().catch(() => ({}));
-          const inlineData = ttsJson.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          const parts = ttsJson.candidates?.[0]?.content?.parts || [];
+          const audioPart = parts.find((p) => p && (p.inlineData || p.inline_data));
+          const inlineData = audioPart ? (audioPart.inlineData || audioPart.inline_data) : null;
+
           if (inlineData && inlineData.data) {
             return res.status(200).json({
               ok: true,
               reply,
               audio: inlineData.data,
-              mimeType: inlineData.mimeType || 'audio/wav'
+              mimeType: inlineData.mimeType || inlineData.mime_type || 'audio/wav'
             });
           }
+        } else {
+          const errText = await ttsRes.text().catch(() => '');
+          console.error('Gemini TTS HTTP Error:', ttsRes.status, errText);
         }
-      } catch (_) {}
+      } catch (ttsErr) {
+        console.error('Gemini TTS Error:', ttsErr);
+      }
     }
 
     return res.status(200).json({ ok: true, reply, audio: null });
