@@ -30,12 +30,20 @@
       }
       .nav-links::-webkit-scrollbar { display: none; }
       .nav-links a {
-        flex: 0 0 calc((100% - 16px) / 3) !important;
+        flex: 0 0 auto !important;
+        width: auto !important;
         min-width: 0;
+        max-width: calc((100% - 16px) / 3);
         scroll-snap-align: center;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+        transition: max-width .35s ease, background .25s, color .25s;
+      }
+      /* التبويب النشط ياخد مساحته كاملة على قد النص */
+      .nav-links a.on, .nav-links a.active, .nav-links a[aria-current] {
+        max-width: 85vw;
+        text-overflow: clip;
       }
     }
   `;
@@ -71,6 +79,10 @@
       attributeFilter: ["class", "aria-current"]
     });
     links.addEventListener("click", function () { setTimeout(centerActive, 50); });
+    // إعادة التوسيط بعد انتهاء حركة توسّع التبويب
+    links.addEventListener("transitionend", function (e) {
+      if (e.propertyName === "max-width") centerActive();
+    });
     window.addEventListener("resize", centerActive);
     setTimeout(centerActive, 150);
     return true;
