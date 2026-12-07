@@ -54,12 +54,14 @@ header{position:sticky;top:0;z-index:50;background:rgba(46,26,16,.88);backdrop-f
 .brand{text-align:center}
 .brand b{font-family:'Reem Kufi',sans-serif;font-size:1.25rem;color:var(--sand);display:block;line-height:1.4}
 .brand small{color:var(--gold);font-weight:600;font-size:.8rem}
-
 nav{background:var(--bg2);border-bottom:1px solid var(--line)}
-.nav-bar{max-width:1240px;margin:auto;padding:7px 20px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
-.nav-side-right{display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:36px}
-.nav-center-title{font-family:'Reem Kufi',sans-serif;font-size:.98rem;color:var(--sand);text-align:center;white-space:nowrap}
-.nav-side-left{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:36px}
+nav .in{position:relative;max-width:1240px;margin:auto;min-height:44px;display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px;padding:6px 20px}
+.nav-left{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;z-index:2}
+@media(max-width:768px){.nav-left{position:static;transform:none;order:-1;width:100%;justify-content:center}}
+.nav-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap;z-index:1}
+.nav-badge{white-space:nowrap;padding:5px 18px;border-radius:14px;font-size:.86rem;font-weight:700;background:var(--copper);color:#2a150b}
+.nav-center-logo{width:30px;height:30px;object-fit:contain;border-radius:50%;background:#fff;padding:2px;flex-shrink:0}
+#navAccountHost{display:inline-flex;align-items:center;gap:8px;min-height:32px}
 
 /* ===== Sub bar + back button + title ===== */
 .backrow{padding:20px 0 0;display:flex;justify-content:flex-start}
@@ -269,11 +271,16 @@ footer{background:#24130b;text-align:center;padding:26px 16px;color:var(--mute);
     <div class="brand"><b>مركز المستكشف الرقمي</b><small>محاكاة الشخصيات — الصف الثالث الإعدادي</small></div>
     <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQEzagK-_Zmqbzw25mmC78SZwqlNOLOK24tSfODSl1WydvvBxkharGt-Mmz&s=10" alt="شعار كلية التربية النوعية وقسم تكنولوجيا التعليم">
   </div>
-  <nav aria-label="شريط التنقل العلوي">
-    <div class="nav-bar">
-      <div class="nav-side-right" id="navbarAccountSlot"></div>
-      <div class="nav-center-title">شخصية إسماعيل باشا 3D</div>
-      <div class="nav-side-left"></div>
+  <nav>
+    <div class="in" id="navTrack">
+      <div class="nav-left">
+        <span class="nav-badge">شخصية إسماعيل باشا 3D</span>
+      </div>
+
+      <div class="nav-right">
+        <img src="https://i.postimg.cc/ZnF2Hzfs/almstkshf-alrqmy.png" alt="شعار مركز المستكشف الرقمي" class="nav-center-logo">
+        <div id="navAccountHost"></div>
+      </div>
     </div>
   </nav>
 </header>
@@ -1213,42 +1220,28 @@ function renderQuiz() {
   });
 }
 
-function mountNavbarAccount() {
-  const slot = document.getElementById('navbarAccountSlot');
-  if (!slot) return;
-
-  const moveAccountEl = () => {
-    const candidates = [
-      document.getElementById('accountBtn'),
-      document.getElementById('account-btn'),
-      document.getElementById('userAccountBtn'),
-      document.getElementById('profileBtn'),
-      document.querySelector('[data-account-trigger]'),
-      document.querySelector('.account-btn'),
-      document.querySelector('.account-ui-btn'),
-      document.querySelector('.user-badge'),
-      document.querySelector('.profile-chip')
-    ].filter(el => el && !slot.contains(el) && !el.closest('header'));
-
-    if (candidates.length > 0) {
-      candidates.forEach(el => {
-        el.style.position = 'static';
-        el.style.inset = 'auto';
-        el.style.transform = 'none';
-        el.style.margin = '0';
-        slot.appendChild(el);
-      });
-    }
+function mountNavAccount() {
+  const host = document.getElementById('navAccountHost');
+  if (!host) return;
+  const move = () => {
+    const els = Array.from(document.querySelectorAll('[data-account-ui], #account-ui, #accountMenu, #accountBtn, .account-btn, .user-account, [class*="account-"]'))
+      .filter(el => !host.contains(el) && !el.closest('header') && el.offsetParent !== null);
+    els.forEach(el => {
+      el.style.position = 'static';
+      el.style.inset = 'auto';
+      el.style.transform = 'none';
+      el.style.margin = '0';
+      host.appendChild(el);
+    });
   };
-
-  moveAccountEl();
-  const observer = new MutationObserver(moveAccountEl);
-  observer.observe(document.body, { childList: true, subtree: true });
-  setTimeout(() => observer.disconnect(), 8000);
+  move();
+  const obs = new MutationObserver(move);
+  obs.observe(document.body, { childList: true, subtree: true });
+  setTimeout(() => obs.disconnect(), 8000);
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  mountNavbarAccount();
+  mountNavAccount();
   renderDialogues();
   renderSupportingCharacters();
   renderQuiz();
