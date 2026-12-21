@@ -32,7 +32,8 @@ export default async function handler(req, res) {
         { role: 'system', content: persona },
         { role: 'user', content: question }
       ];
-      maxTokens = 220;
+      // رفعنا الحد من 220 إلى 600 عشان ما يخلصش في التفكير الداخلي للموديل
+      maxTokens = 600;
     } else {
       const history = Array.isArray(body.history) ? body.history.slice(-6) : [];
       const sysPrompt =
@@ -61,7 +62,8 @@ export default async function handler(req, res) {
       });
 
       const trData = await trRes.json().catch(() => ({}));
-      const replyText = (trData.choices?.[0]?.message?.content || '').trim();
+      const msg = trData.choices?.[0]?.message || {};
+      const replyText = (msg.content || msg.reasoning_content || '').trim();
       return { trRes, trData, replyText };
     }
 
@@ -81,7 +83,10 @@ export default async function handler(req, res) {
     }
 
     if (!replyText) {
-      return res.status(502).json({ ok: false, error: 'لم يتم استلام نص من النموذج' });
+      return res.status(502).json({
+        ok: false,
+        error: 'لم يتم استلام نص من النموذج'
+      });
     }
 
     const reply = replyText;
